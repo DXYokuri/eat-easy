@@ -1,0 +1,49 @@
+export const imageAssets = {
+  calorie: '/assets/plates/plate-01-egg-roasted-salad.png',
+  fridge: '/assets/ingredients/fridge-produce.webp',
+  recipe: '/assets/plates/plate-02-garden-vegetable-salad.png',
+  community: '/assets/plates/plate-03-egg-greens-salad.png',
+  profile: '/assets/ingredients/profile-ingredients.webp',
+  settings: '/assets/botanical/setting-botanical.webp',
+};
+
+export const plateSlides = [
+  { id: 'egg-roasted-salad', title: 'Roasted egg & greens', alt: 'Round ceramic plate of roasted egg, greens, and salad', image: '/assets/plates/plate-01-egg-roasted-salad.png' },
+  { id: 'garden-vegetable-salad', title: 'Garden vegetable salad', alt: 'Round ceramic plate of garden vegetables and fresh salad', image: '/assets/plates/plate-02-garden-vegetable-salad.png' },
+  { id: 'egg-greens-salad', title: 'Egg & seasonal greens', alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: '/assets/plates/plate-03-egg-greens-salad.png' },
+];
+
+export const menuItems = [
+  {
+    id: 'calorie', number: '01', label: 'Calorie Recognition', short: '卡路里识别', icon: 'camera',
+    image: imageAssets.calorie, alt: 'A fresh, colorful salad served on a ceramic plate',
+  },
+  {
+    id: 'fridge', number: '02', label: 'Fridge Inventory', short: '冰箱记录', icon: 'fridge',
+    image: imageAssets.fridge, alt: 'Fresh vegetables and ingredients arranged on a kitchen table',
+  },
+  {
+    id: 'recipe', number: '03', label: 'Recipe Ideas', short: '菜谱推荐', icon: 'recipe',
+    image: imageAssets.recipe, alt: 'A carefully plated meal with fresh vegetables',
+  },
+  {
+    id: 'community', number: '04', label: 'Community', short: '社区', icon: 'community',
+    image: imageAssets.community, alt: 'A shared meal prepared with fresh ingredients',
+  },
+  {
+    id: 'profile', number: '05', label: 'My Page', short: '个人主页', icon: 'profile',
+    image: imageAssets.profile, alt: 'Fresh produce and leafy greens for a daily food journal',
+  },
+  {
+    id: 'settings', number: '06', label: 'Settings', short: '设置', icon: 'settings',
+    image: imageAssets.settings, alt: 'A quiet botanical study of green leaves',
+  },
+];
+
+export const bottomNavigation = [
+  { label: 'Home', icon: 'home' },
+  { label: 'Scan', icon: 'camera', active: true },
+  { label: 'Fridge', icon: 'fridge' },
+  { label: 'Community', icon: 'community' },
+  { label: 'My', icon: 'profile' },
+];
