@@ -1,5 +1,6 @@
 import { menuItems, bottomNavigation, plateSlides } from './menu-data.js';
 import { App } from './components.js';
+import { createFilmCarousel } from './film-carousel.js';
 
 const root = document.querySelector('#app');
 root.innerHTML = App({ menuItems, bottomNavigation, plates: plateSlides });
@@ -105,15 +106,14 @@ root.querySelectorAll('.postcard').forEach((card) => {
     card.dataset.expanded = String(!expanded);
     card.querySelector('.ingredient-drawer').setAttribute('aria-hidden', String(expanded));
     toggle.setAttribute('aria-label', expanded ? 'Show ingredients' : 'Hide ingredients');
+    toggle.setAttribute('aria-expanded', String(!expanded));
   };
   toggle.addEventListener('click', (event) => { event.stopPropagation(); flip(); });
 });
 
 const menuWindow = root.querySelector('.menu-window');
 const menuTrack = root.querySelector('.menu-track');
-const preview = root.querySelector('#preview-photo');
-const previewRegion = root.querySelector('.visual-preview');
-preview.querySelector('.hero-image')?.addEventListener('error', () => preview.classList.add('image-failed'), { once: true });
+const film = createFilmCarousel(root.querySelector('#preview-film'), menuItems, 1);
 let selectedIndex = 1;
 // Three complete copies create a real wrap zone on either side of the visible
 // copy. Re-centering by exactly one set height preserves the viewport pixels.
@@ -126,14 +126,6 @@ menuTrack.innerHTML = [0, 1, 2].map((copy) => originalMarkup.map((markup, index)
 const loopButtons = [...root.querySelectorAll('.menu-item')];
 const loopSetSize = () => (loopButtons[0].offsetHeight + (Number.parseFloat(getComputedStyle(menuTrack).rowGap) || 0)) * menuItems.length;
 let scrollFrame = 0;
-let imageRequest = 0;
-let imageSwapTimer;
-
-// Warm the image cache before a swipe so the large preview can crossfade cleanly.
-menuItems.forEach(({ image }) => {
-  const preload = new Image();
-  preload.src = image;
-});
 
 function centerOf(button) {
   const menuRect = menuWindow.getBoundingClientRect();
@@ -162,39 +154,7 @@ function updateFromScroll() {
     button.setAttribute('aria-pressed', String(distance < 32));
   });
   const nextSelected = Number(loopButtons[nearest].dataset.index);
-  if (nextSelected !== selectedIndex) {
-    selectedIndex = nextSelected;
-    showPreview(menuItems[selectedIndex]);
-  }
-}
-
-function showPreview(item) {
-  const request = ++imageRequest;
-  const currentImage = preview.querySelector('.hero-image');
-  if (currentImage?.getAttribute('src') !== item.image) {
-    const nextImage = new Image();
-    nextImage.src = item.image;
-    nextImage.addEventListener('load', () => {
-      if (request !== imageRequest) return;
-      if (!currentImage) return;
-      clearTimeout(imageSwapTimer);
-      currentImage.classList.add('is-leaving');
-      imageSwapTimer = window.setTimeout(() => {
-        if (request !== imageRequest) return;
-        currentImage.src = item.image;
-        currentImage.alt = item.alt;
-        currentImage.classList.remove('is-leaving');
-        currentImage.classList.add('is-entering');
-        requestAnimationFrame(() => currentImage.classList.remove('is-entering'));
-      }, 180);
-    }, { once: true });
-    nextImage.addEventListener('error', () => {
-      if (request === imageRequest) preview.classList.add('image-failed');
-    }, { once: true });
-  }
-  preview.dataset.item = item.id;
-  previewRegion.dataset.item = item.id;
-  preview.classList.remove('image-failed');
+  selectedIndex = nextSelected;
 }
 
 menuWindow.addEventListener('scroll', () => {
@@ -206,12 +166,14 @@ let didDrag = false;
 menuWindow.addEventListener('pointerdown', (event) => {
   if (event.pointerType !== 'mouse' || event.button !== 0) return;
   mouseDrag = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: menuWindow.scrollTop, moved: false };
-  menuWindow.setPointerCapture(event.pointerId);
 });
 menuWindow.addEventListener('pointermove', (event) => {
   if (!mouseDrag || event.pointerId !== mouseDrag.pointerId) return;
   const delta = event.clientY - mouseDrag.startY;
-  if (Math.abs(delta) > 4) mouseDrag.moved = true;
+  if (Math.abs(delta) > 4 && !mouseDrag.moved) {
+    mouseDrag.moved = true;
+    menuWindow.setPointerCapture(event.pointerId);
+  }
   if (!mouseDrag.moved) return;
   event.preventDefault();
   menuWindow.classList.add('is-dragging');
@@ -231,6 +193,7 @@ loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
     if (didDrag) return;
     const targetIndex = Number(button.dataset.index);
+    film.select(targetIndex);
     const currentLoopIndex = loopButtons.findIndex((item) => item.classList.contains('is-selected'));
     const matchingIndexes = loopButtons
       .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
@@ -249,7 +212,9 @@ menuWindow.addEventListener('keydown', (event) => {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
   const current = loopButtons.findIndex((button) => button.classList.contains('is-selected'));
-  loopButtons[(current + (event.key === 'ArrowDown' ? 1 : -1) + loopButtons.length) % loopButtons.length].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const next = loopButtons[(current + (event.key === 'ArrowDown' ? 1 : -1) + loopButtons.length) % loopButtons.length];
+  film.select(Number(next.dataset.index));
+  next.scrollIntoView({ block: 'center', behavior: 'smooth' });
 });
 
 function positionInitialSelection() {

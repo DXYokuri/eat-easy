@@ -84,7 +84,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .ingredient-list { display:flex; justify-content:space-between; gap:4px; }
 .ingredient { display:flex; flex-direction:column; align-items:center; gap:3px; color:#4c542d; font:7px/1 var(--display); }
 .ingredient-mark { width:26px; height:18px; fill:#78824d; stroke:#f5f0e7; stroke-width:1.2; stroke-linejoin:round; }
-.postcard-toggle { position:absolute; z-index:3; bottom:4%; right:6%; min-height:20px; border:0; padding:5px 7px; background:rgba(217,174,67,.66); color:#514a2d; font:600 6px/1 var(--sans); letter-spacing:.08em; cursor:pointer; transform:rotate(-3deg); }
+.postcard-toggle { position:absolute; z-index:3; bottom:4%; right:6%; min-width:76px; min-height:28px; border:0; padding:6px 9px; background:rgba(217,174,67,.72); color:#514a2d; font:600 7px/1 var(--sans); letter-spacing:.08em; cursor:pointer; transform:rotate(-3deg); }
 .postcard-toggle span { display:none; }
 .home-footer { position: relative; z-index: 7; grid-row: 4; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; min-height: 0; padding: 0 20px; }
 .home-caption { grid-column: 1; position: static; display: flex; flex-direction: column; gap: 5px; color: #77755f; font: 500 clamp(7px,1.7vw,10px)/1.2 var(--sans); letter-spacing: .17em; }
@@ -95,10 +95,10 @@ button { -webkit-tap-highlight-color: transparent; }
 .carousel-count { min-width: 46px; display: flex; align-items: baseline; justify-content: center; gap: 5px; color: #89856f; font: 400 13px/1 var(--display); letter-spacing: .08em; }
 .carousel-count b { font-weight: 400; color: var(--olive); }
 .carousel-count i { font-style: normal; color: #aaa58f; }
-.scroll-cue { position: absolute; z-index: 7; left: 50%; width: 33.333%; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0; background: transparent; color: #927d5d; cursor: pointer; transform: translateX(-50%); animation: arrow-float 1.8s ease-in-out infinite; appearance: none; -webkit-appearance: none; }
-.scroll-cue .icon { width: 26px; height: 28px; flex: 0 0 28px; stroke-width: 1.45; pointer-events:none; }
-.scroll-cue .icon + .icon { margin-top: -12px; }
-.scroll-cue-up { left:calc(50% + 10.3vw); top:8px; width:44px; height:44px; touch-action: manipulation; }
+.scroll-cue { position: absolute; z-index: 7; left: 50%; width: 33.333%; height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0; background: transparent; color: #927d5d; cursor: pointer; transform: translateX(-50%); animation: arrow-float 1.8s ease-in-out infinite; appearance: none; -webkit-appearance: none; }
+.scroll-cue .icon { width: 60px; height: 34px; flex: 0 0 34px; stroke-width: 1.35; pointer-events:none; }
+.scroll-cue .icon + .icon { margin-top: -15px; }
+.scroll-cue-up { left:50%; top:8px; width:33.333%; height:68px; touch-action: manipulation; }
 .scroll-cue-down { bottom: 8%; }
 @keyframes arrow-float { 0%,100% { transform: translate(-50%,0); } 50% { transform: translate(-50%,-3px); } }
 .menu-page .phone-canvas { height: 100%; min-height: 100%; }
@@ -252,3 +252,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .visual-preview[data-item='community'] .preview-photo,
 .visual-preview[data-item='profile'] .preview-photo,
 .visual-preview[data-item='settings'] .preview-photo { transform: translateY(-50%); }
+
+/* The curved film is a fixed silhouette. Each moving frame and its seam share
+   one SVG animation progress, while the menu remains an independent scroller. */
+.visual-preview .film-carousel { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:hidden; }
+.film-carousel .film-rim { fill:none; stroke:#f9f4e9; stroke-width:2.2; vector-effect:non-scaling-stroke; }
+.film-carousel .film-seam { fill:none; stroke:#fffaf0; stroke-width:2.7; vector-effect:non-scaling-stroke; }

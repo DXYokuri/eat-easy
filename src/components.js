@@ -40,11 +40,7 @@ export function FunctionMenu({ items }) {
 export function VisualPreview({ items }) {
   const initial = items[1];
   return `<section class="visual-preview" aria-label="Selected feature preview" aria-live="polite">
-    <div class="sun-disc" aria-hidden="true"></div>
-    <div class="image-halo" aria-hidden="true"></div>
-    <figure class="preview-photo is-loaded" id="preview-photo" data-item="${initial.id}">
-      ${ImageAsset({ src: initial.image, alt: initial.alt, className: 'hero-image', eager: true })}
-    </figure>
+    <svg class="film-carousel" id="preview-film" viewBox="0 0 393 852" preserveAspectRatio="none" role="img" aria-label="${initial.alt}"></svg>
   </section>`;
 }
 
@@ -66,7 +62,7 @@ export function PlateSlide({ plate, index }) {
       <div class="postcard-photo">${ImageAsset({ src: plate.image, alt: plate.alt, className: 'plate-image', eager: true })}</div>
       <div class="postcard-copy"><span class="recipe-index">RECIPE ${String(index + 1).padStart(2,'0')}　—</span><h2>${plate.title}</h2><p>${plate.subtitle || 'FRESH GREENS　/　SEASONAL　/　OLIVE OIL'}</p></div>
       <div class="ingredient-drawer" aria-hidden="true"><h3>INGREDIENTS　—</h3><div class="ingredient-list">${ingredients}</div></div>
-      <button class="postcard-toggle" type="button" aria-label="点击便签展示食材">点击便签展示</button>
+      <button class="postcard-toggle" type="button" aria-label="Show ingredients" aria-expanded="false">点击便签展示</button>
     </div>
   </article>`;
 }

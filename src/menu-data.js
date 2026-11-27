@@ -16,27 +16,27 @@ export const plateSlides = [
 export const menuItems = [
   {
     id: 'calorie', number: '01', label: 'Calorie Recognition', short: '卡路里识别', icon: 'camera',
-    image: imageAssets.calorie, alt: 'A fresh, colorful salad served on a ceramic plate',
+    image: imageAssets.calorie, filmImage: '/assets/food/film/calorie-recognition.png', alt: 'A fresh, colorful salad served on a ceramic plate',
   },
   {
     id: 'fridge', number: '02', label: 'Fridge Inventory', short: '冰箱记录', icon: 'fridge',
-    image: imageAssets.fridge, alt: 'Fresh vegetables and ingredients arranged on a kitchen table',
+    image: imageAssets.fridge, filmImage: '/assets/food/film/fridge-inventory.png', alt: 'Fresh vegetables and ingredients arranged on a kitchen table',
   },
   {
     id: 'recipe', number: '03', label: 'Recipe Ideas', short: '菜谱推荐', icon: 'recipe',
-    image: imageAssets.recipe, alt: 'A carefully plated meal with fresh vegetables',
+    image: imageAssets.recipe, filmImage: imageAssets.recipe, alt: 'A carefully plated meal with fresh vegetables',
   },
   {
     id: 'community', number: '04', label: 'Community', short: '社区', icon: 'community',
-    image: imageAssets.community, alt: 'A shared meal prepared with fresh ingredients',
+    image: imageAssets.community, filmImage: '/assets/food/film/community.png', alt: 'A shared meal prepared with fresh ingredients',
   },
   {
     id: 'profile', number: '05', label: 'My Page', short: '个人主页', icon: 'profile',
-    image: imageAssets.profile, alt: 'Fresh produce and leafy greens for a daily food journal',
+    image: imageAssets.profile, filmImage: '/assets/food/film/my-page.png', alt: 'Fresh produce and leafy greens for a daily food journal',
   },
   {
     id: 'settings', number: '06', label: 'Settings', short: '设置', icon: 'settings',
-    image: imageAssets.settings, alt: 'A quiet botanical study of green leaves',
+    image: imageAssets.settings, filmImage: '/assets/food/film/settings.png', alt: 'A quiet botanical study of green leaves',
   },
 ];
 
