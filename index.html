@@ -833,9 +833,13 @@ loopButtons.forEach((button) => {
     const matchingIndexes = loopButtons
       .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
       .filter((index) => index >= 0);
-    const targetLoopIndex = matchingIndexes.reduce((closest, index) =>
-      Math.abs(index - currentLoopIndex) < Math.abs(closest - currentLoopIndex) ? index : closest,
-      matchingIndexes[0]);
+    const targetLoopIndex = matchingIndexes.reduce((closest, index) => {
+      const distance = Math.abs(index - currentLoopIndex);
+      const closestDistance = Math.abs(closest - currentLoopIndex);
+      return distance < closestDistance ? index : closest;
+    }, matchingIndexes[0]);
+    // Always move to the nearest visible copy of the clicked feature. At the
+    // circular seam (01 <-> 06), this is the adjacent copy, not a long jump.
     const itemRect = loopButtons[targetLoopIndex].getBoundingClientRect();
     const windowRect = menuWindow.getBoundingClientRect();
     const targetScrollTop = menuWindow.scrollTop + itemRect.top + itemRect.height / 2 - (windowRect.top + windowRect.height / 2);
