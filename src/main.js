@@ -126,6 +126,7 @@ menuTrack.innerHTML = [0, 1, 2].map((copy) => originalMarkup.map((markup, index)
 const loopButtons = [...root.querySelectorAll('.menu-item')];
 const loopSetSize = () => (loopButtons[0].offsetHeight + (Number.parseFloat(getComputedStyle(menuTrack).rowGap) || 0)) * menuItems.length;
 let scrollFrame = 0;
+let settleTimer = 0;
 
 function centerOf(button) {
   const menuRect = menuWindow.getBoundingClientRect();
@@ -142,7 +143,7 @@ function updateFromScroll() {
   let nearestDistance = Infinity;
   loopButtons.forEach((button, index) => {
     const distance = Math.abs(centerOf(button));
-    if (distance < nearestDistance) {
+    if (distance < nearestDistance - .01 || (Math.abs(distance - nearestDistance) <= .01 && Math.random() < .5)) {
       nearestDistance = distance;
       nearest = index;
     }
@@ -150,15 +151,38 @@ function updateFromScroll() {
     const opacity = Math.max(0.23, 1 - normalized * 0.76);
     button.style.setProperty('--item-opacity', opacity.toFixed(2));
     button.style.setProperty('--item-scale', (1 - normalized * 0.24).toFixed(2));
-    button.classList.toggle('is-selected', distance < 32);
-    button.setAttribute('aria-pressed', String(distance < 32));
+  });
+  loopButtons.forEach((button, index) => {
+    const isSelected = index === nearest;
+    button.classList.toggle('is-selected', isSelected);
+    button.setAttribute('aria-pressed', String(isSelected));
   });
   const nextSelected = Number(loopButtons[nearest].dataset.index);
-  selectedIndex = nextSelected;
+  if (nextSelected !== selectedIndex) {
+    selectedIndex = nextSelected;
+    film.select(nextSelected);
+  }
+}
+
+function snapToNearest() {
+  if (mouseDrag?.moved) return;
+  updateFromScroll();
+  const selected = loopButtons.find((button) => button.classList.contains('is-selected'));
+  if (!selected) return;
+  const offset = centerOf(selected);
+  if (Math.abs(offset) > 1) {
+    menuWindow.scrollTo({ top: menuWindow.scrollTop + offset, behavior: 'smooth' });
+  }
+}
+
+function scheduleSnap() {
+  window.clearTimeout(settleTimer);
+  settleTimer = window.setTimeout(snapToNearest, 140);
 }
 
 menuWindow.addEventListener('scroll', () => {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(updateFromScroll);
+  scheduleSnap();
 }, { passive: true });
 
 let mouseDrag;
@@ -184,6 +208,7 @@ const finishMouseDrag = (event) => {
   didDrag = mouseDrag.moved;
   mouseDrag = undefined;
   menuWindow.classList.remove('is-dragging');
+  if (didDrag) scheduleSnap();
   if (didDrag) window.setTimeout(() => { didDrag = false; }, 0);
 };
 menuWindow.addEventListener('pointerup', finishMouseDrag);
@@ -193,7 +218,6 @@ loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
     if (didDrag) return;
     const targetIndex = Number(button.dataset.index);
-    film.select(targetIndex);
     const currentLoopIndex = loopButtons.findIndex((item) => item.classList.contains('is-selected'));
     const matchingIndexes = loopButtons
       .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
@@ -213,7 +237,6 @@ menuWindow.addEventListener('keydown', (event) => {
   event.preventDefault();
   const current = loopButtons.findIndex((button) => button.classList.contains('is-selected'));
   const next = loopButtons[(current + (event.key === 'ArrowDown' ? 1 : -1) + loopButtons.length) % loopButtons.length];
-  film.select(Number(next.dataset.index));
   next.scrollIntoView({ block: 'center', behavior: 'smooth' });
 });
 
