@@ -11,7 +11,8 @@ const paths = {
   chevron: '<path d="m9 18 6-6-6-6"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
-  down: '<path d="m6 9 6 6 6-6"/>',
+  down: '<path d="m3 9 9 8 9-8"/>',
+  up: '<path d="m3 15 9-8 9 8"/>',
 };
 
 export function Icon({ name, className = '' }) {
@@ -19,7 +20,7 @@ export function Icon({ name, className = '' }) {
 }
 
 export function ImageAsset({ src, alt, className = '', eager = false }) {
-  return `<img class="${className}" src="${src}" alt="${alt}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`;
+  return `<img class="${className}" src="${src}" alt="${alt}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${eager ? 'sync' : 'async'}" />`;
 }
 
 export function FunctionMenuItem({ item, index }) {
@@ -52,9 +53,22 @@ export function MobileNavigation({ items }) {
 }
 
 export function PlateSlide({ plate, index }) {
-  return `<figure class="plate-slide" data-plate-index="${index}" style="--plate-left:50%;--plate-scale:.72;--plate-opacity:.82;--plate-z:2" aria-hidden="true">
-    ${ImageAsset({ src: plate.image, alt: plate.alt, className: 'plate-image', eager: true })}
-  </figure>`;
+  const ingredients = (plate.ingredients || []).map((name, i) => `<div class="ingredient"><svg viewBox="0 0 64 42" aria-hidden="true" class="ingredient-mark ingredient-mark-${i}">${[
+    '<path d="M7 24Q29 2 56 17Q43 37 14 34Z"/><path d="M14 26Q32 20 49 18"/>',
+    '<path d="M32 4C19 4 15 17 20 27l12 11 12-11C49 17 45 4 32 4Z"/><path d="M32 6v31"/>',
+    '<path d="M32 7c-9 0-17 7-17 16 0 8 8 15 17 15s17-7 17-15C49 14 41 7 32 7Z"/><path d="M32 8v30M15 21h34M21 11l22 26M43 11 21 36"/>',
+    '<path d="M9 29Q12 10 31 7Q50 10 55 29L44 36H19Z"/><path d="M18 20h28M15 27h34M23 10l-4 18m14-21v21m13-16 4 16"/>',
+    '<path d="M8 15 39 5l17 9v24H8Z"/><path d="M8 15h48M20 15v23m13-23v23m13-23v23"/>',
+  ][i] || ''}</svg><span>${name}</span></div>`).join('');
+  return `<article class="plate-slide" data-plate-index="${index}" style="--plate-left:50%;--plate-scale:.72;--plate-opacity:.82;--plate-z:2" aria-hidden="true">
+    <div class="postcard" data-expanded="false">
+      <span class="postcard-tape" aria-hidden="true"></span><span class="postcard-stamp" aria-hidden="true">EAT EASY<br/>FRESH DAILY</span>
+      <div class="postcard-photo">${ImageAsset({ src: plate.image, alt: plate.alt, className: 'plate-image', eager: true })}</div>
+      <div class="postcard-copy"><span class="recipe-index">RECIPE ${String(index + 1).padStart(2,'0')}　—</span><h2>${plate.title}</h2><p>${plate.subtitle || 'FRESH GREENS　/　SEASONAL　/　OLIVE OIL'}</p></div>
+      <div class="ingredient-drawer" aria-hidden="true"><h3>INGREDIENTS　—</h3><div class="ingredient-list">${ingredients}</div></div>
+      <button class="postcard-toggle" type="button" aria-label="点击便签展示食材">点击便签展示</button>
+    </div>
+  </article>`;
 }
 
 function statusBar() {
@@ -66,20 +80,25 @@ export function HomeCarousel({ plates }) {
     <div class="home-canvas">
       ${statusBar()}
       <header class="home-header">
-        <a class="greenplate-logo" href="#home-page" aria-label="EAT EASY home"><span>EAT</span><span>EASY</span><svg viewBox="0 0 62 82" aria-hidden="true"><path d="M4 78C21 55 35 34 56 4M20 57C8 47 7 37 10 31c12 5 18 13 18 23M33 39c-3-15 0-25 8-31 8 9 9 20 5 30M42 27c7-10 15-14 21-13 0 9-5 17-15 22"/></svg></a>
-        <nav class="home-nav" aria-label="Home navigation"><a class="is-current" href="#home-page">Home</a><a href="#menu-page">Category</a><a class="search-link" href="#menu-page" aria-label="Search">Search ${Icon({ name: 'search' })}</a></nav>
+        <a class="greenplate-logo" href="#home-page" aria-label="EAT EASY home"><span>EAT</span><span>EASY</span></a>
+        <nav class="home-nav header-actions" aria-label="Home actions"><a href="#menu-page" aria-label="Search">${Icon({ name: 'search' })}</a><a href="#menu-page" aria-label="Notifications">${Icon({ name: 'bell' })}<i></i></a></nav>
       </header>
-      <p class="home-kicker">RECIPE <span>·</span> COOK <span>·</span> LIVE</p>
+      <div class="home-header-spacer" aria-hidden="true"></div>
+      <section class="home-feature-entry" aria-label="Open the feature menu">
+        <p class="home-kicker">RECIPE <span>·</span> COOK <span>·</span> LIVE</p>
+        <button class="scroll-cue scroll-cue-up" id="scroll-next" type="button" aria-label="Open feature menu">${Icon({ name: 'up' })}${Icon({ name: 'up' })}</button>
+      </section>
       <div class="carousel-stage" aria-label="Featured recipes">
         ${plates.map((plate, index) => PlateSlide({ plate, index })).join('')}
       </div>
-      <div class="home-caption"><span>GOOD FOOD,</span><span>A BETTER DAY</span></div>
-      <div class="carousel-controls">
+      <footer class="home-footer" aria-label="Recipe navigation">
+        <div class="home-caption"><span>GOOD FOOD,</span><span>A BETTER DAY</span></div>
+        <div class="carousel-controls">
         <button class="carousel-arrow" id="carousel-prev" type="button" aria-label="Previous dish">${Icon({ name: 'left' })}</button>
         <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
-      </div>
-      <button class="scroll-cue" id="scroll-next" type="button" aria-label="Scroll to function menu">${Icon({ name: 'up' })}</button>
+        </div>
+      </footer>
     </div>
   </section>`;
 }
@@ -90,7 +109,7 @@ export function MenuPage({ menuItems, bottomNavigation }) {
     <header class="top-bar">
       ${statusBar()}
       <div class="masthead">
-        <a class="wordmark" href="#" aria-label="Eat Easy home"><span>EAT</span><span>EASY</span><svg viewBox="0 0 62 82" aria-hidden="true"><path d="M4 78C21 55 35 34 56 4M20 57C8 47 7 37 10 31c12 5 18 13 18 23M33 39c-3-15 0-25 8-31 8 9 9 20 5 30M42 27c7-10 15-14 21-13 0 9-5 17-15 22"/></svg></a>
+        <a class="wordmark" href="#" aria-label="Eat Easy home"><span>EAT</span><span>EASY</span></a>
         <div class="header-actions"><button aria-label="Search">${Icon({ name: 'search' })}</button><button aria-label="Notifications">${Icon({ name: 'bell' })}<i></i></button></div>
       </div>
     </header>
@@ -98,13 +117,23 @@ export function MenuPage({ menuItems, bottomNavigation }) {
     ${FunctionMenu({ items: menuItems })}
     ${VisualPreview({ items: menuItems })}
     <div class="tagline"><span></span><p>Eat well,<br />Live better.</p></div>
+    <div class="scroll-cue scroll-cue-down" id="scroll-home" role="link" tabindex="0" aria-label="Back to home">${Icon({ name: 'down' })}${Icon({ name: 'down' })}</div>
     </div>
   </section>`;
 }
 
 export function App({ menuItems, bottomNavigation, plates }) {
-  return `<div class="page-scroll" id="page-scroll">
-    ${HomeCarousel({ plates })}
-    ${MenuPage({ menuItems, bottomNavigation })}
+  return `<div class="app-shell">
+    <header class="persistent-header">
+      ${statusBar()}
+      <div class="persistent-masthead">
+        <a class="persistent-logo" href="#home-page" aria-label="EAT EASY home"><span>EAT</span><span>EASY</span></a>
+        <div class="header-actions"><a href="#menu-page" aria-label="Search">${Icon({ name: 'search' })}</a><a href="#menu-page" aria-label="Notifications">${Icon({ name: 'bell' })}<i></i></a></div>
+      </div>
+    </header>
+    <div class="page-scroll" id="page-scroll" aria-live="off">
+      ${HomeCarousel({ plates })}
+      ${MenuPage({ menuItems, bottomNavigation })}
+    </div>
   </div>`;
 }

@@ -5,7 +5,6 @@ const root = document.querySelector('#app');
 root.innerHTML = App({ menuItems, bottomNavigation, plates: plateSlides });
 const pageScroll = root.querySelector('#page-scroll');
 history.scrollRestoration = 'manual';
-pageScroll.scrollTop = 0;
 
 const carouselStage = root.querySelector('.carousel-stage');
 const plateElements = [...root.querySelectorAll('.plate-slide')];
@@ -23,12 +22,13 @@ function renderCarousel() {
     let offset = (index - activePlate + plateElements.length) % plateElements.length;
     if (offset === plateElements.length - 1) offset = -1;
     const isActive = offset === 0;
-    plate.style.setProperty('--plate-left', offset === 0 ? '50%' : offset < 0 ? 'calc(50% - 63vw)' : 'calc(50% + 63vw)');
+    plate.style.setProperty('--plate-left', offset === 0 ? '50%' : offset < 0 ? 'calc(50% - 64vw)' : 'calc(50% + 64vw)');
     plate.style.setProperty('--plate-scale', isActive ? '1' : '.68');
     plate.style.setProperty('--plate-opacity', isActive ? '1' : '.84');
     plate.style.setProperty('--plate-z', isActive ? '4' : '2');
     plate.classList.toggle('is-active', isActive);
     plate.setAttribute('aria-hidden', String(!isActive));
+    plate.querySelector('.postcard')?.setAttribute('data-expanded', 'false');
   });
   currentNumber.textContent = String(activePlate + 1);
 }
@@ -40,7 +40,50 @@ function moveCarousel(direction) {
 
 root.querySelector('#carousel-prev').addEventListener('click', () => moveCarousel(-1));
 root.querySelector('#carousel-next').addEventListener('click', () => moveCarousel(1));
-root.querySelector('#scroll-next').addEventListener('click', () => menuPage.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+function goToPage(id) {
+  const enteringMenu = id === '#menu-page';
+  const home = root.querySelector('#home-page');
+  const menu = menuPage;
+  const incoming = enteringMenu ? menu : home;
+  const outgoing = enteringMenu ? home : menu;
+  if (pageScroll.dataset.transitioning === 'true') return;
+  if ((enteringMenu && activePage === 'menu') || (!enteringMenu && activePage === 'home')) return;
+  pageScroll.dataset.transitioning = 'true';
+  incoming.style.zIndex = '2';
+  outgoing.style.zIndex = '1';
+  incoming.style.transform = `translate3d(0, ${enteringMenu ? '-100%' : '100%'}, 0)`;
+  incoming.style.visibility = 'visible';
+  const timing = { duration: 650, easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fill: 'forwards' };
+  const outTransform = enteringMenu ? 'translate3d(0, 100%, 0)' : 'translate3d(0, -100%, 0)';
+  const inAnimation = incoming.animate([{ transform: `translate3d(0, ${enteringMenu ? '-100%' : '100%'}, 0)` }, { transform: 'translate3d(0, 0%, 0)' }], timing);
+  const outAnimation = outgoing.animate([{ transform: 'translate3d(0, 0%, 0)' }, { transform: outTransform }], timing);
+  const finish = () => requestAnimationFrame(() => {
+    // Commit both resting transforms before removing the synchronized WAAPI layers.
+    incoming.style.transform = 'translate3d(0, 0%, 0)';
+    outgoing.style.transform = outTransform;
+    outgoing.style.visibility = 'hidden';
+    outAnimation.cancel();
+    inAnimation.cancel();
+    activePage = enteringMenu ? 'menu' : 'home';
+    delete pageScroll.dataset.transitioning;
+  });
+  Promise.all([outAnimation.finished, inAnimation.finished]).then(finish).catch(finish);
+}
+let activePage = 'home';
+root.querySelector('#scroll-next').addEventListener('click', () => goToPage('#menu-page'));
+root.querySelector('#scroll-home').addEventListener('click', () => goToPage('#home-page'));
+let pageDrag;
+pageScroll.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-stage,.carousel-controls,.scroll-cue')) return;
+  pageDrag = { y: event.clientY };
+});
+pageScroll.addEventListener('pointerup', (event) => {
+  if (!pageDrag) return;
+  const delta = event.clientY - pageDrag.y;
+  pageDrag = undefined;
+  if (Math.abs(delta) > 55) goToPage(delta < 0 ? '#menu-page' : '#home-page');
+});
+pageScroll.addEventListener('pointercancel', () => { pageDrag = undefined; });
 
 let pointerOrigin;
 carouselStage.addEventListener('pointerdown', (event) => {
@@ -55,6 +98,16 @@ carouselStage.addEventListener('pointerup', (event) => {
 });
 carouselStage.addEventListener('pointercancel', () => { pointerOrigin = undefined; });
 renderCarousel();
+root.querySelectorAll('.postcard').forEach((card) => {
+  const toggle = card.querySelector('.postcard-toggle');
+  const flip = () => {
+    const expanded = card.dataset.expanded === 'true';
+    card.dataset.expanded = String(!expanded);
+    card.querySelector('.ingredient-drawer').setAttribute('aria-hidden', String(expanded));
+    toggle.setAttribute('aria-label', expanded ? 'Show ingredients' : 'Hide ingredients');
+  };
+  toggle.addEventListener('click', (event) => { event.stopPropagation(); flip(); });
+});
 
 const menuWindow = root.querySelector('.menu-window');
 const menuTrack = root.querySelector('.menu-track');
@@ -148,8 +201,35 @@ menuWindow.addEventListener('scroll', () => {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(updateFromScroll);
 }, { passive: true });
 
+let mouseDrag;
+let didDrag = false;
+menuWindow.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+  mouseDrag = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: menuWindow.scrollTop, moved: false };
+  menuWindow.setPointerCapture(event.pointerId);
+});
+menuWindow.addEventListener('pointermove', (event) => {
+  if (!mouseDrag || event.pointerId !== mouseDrag.pointerId) return;
+  const delta = event.clientY - mouseDrag.startY;
+  if (Math.abs(delta) > 4) mouseDrag.moved = true;
+  if (!mouseDrag.moved) return;
+  event.preventDefault();
+  menuWindow.classList.add('is-dragging');
+  menuWindow.scrollTop = mouseDrag.startScrollTop - delta;
+});
+const finishMouseDrag = (event) => {
+  if (!mouseDrag || event.pointerId !== mouseDrag.pointerId) return;
+  didDrag = mouseDrag.moved;
+  mouseDrag = undefined;
+  menuWindow.classList.remove('is-dragging');
+  if (didDrag) window.setTimeout(() => { didDrag = false; }, 0);
+};
+menuWindow.addEventListener('pointerup', finishMouseDrag);
+menuWindow.addEventListener('pointercancel', finishMouseDrag);
+
 loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
+    if (didDrag) return;
     const targetIndex = Number(button.dataset.index);
     const currentLoopIndex = loopButtons.findIndex((item) => item.classList.contains('is-selected'));
     const matchingIndexes = loopButtons

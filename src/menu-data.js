@@ -8,9 +8,9 @@ export const imageAssets = {
 };
 
 export const plateSlides = [
-  { id: 'egg-roasted-salad', title: 'Roasted egg & greens', alt: 'Round ceramic plate of roasted egg, greens, and salad', image: '/assets/plates/plate-01-egg-roasted-salad.png' },
-  { id: 'garden-vegetable-salad', title: 'Garden vegetable salad', alt: 'Round ceramic plate of garden vegetables and fresh salad', image: '/assets/plates/plate-02-garden-vegetable-salad.png' },
-  { id: 'egg-greens-salad', title: 'Egg & seasonal greens', alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: '/assets/plates/plate-03-egg-greens-salad.png' },
+  { id: 'egg-roasted-salad', title: 'Prosciutto Salad', subtitle: 'FRESH GREENS　/　EGG　/　PARMESAN', ingredients:['Prosciutto','Egg','Tomato','Greens','Parmesan'], alt: 'Round ceramic plate of roasted egg, greens, and salad', image: '/assets/plates/postcard/plate-01-egg-roasted-salad-postcard.png' },
+  { id: 'garden-vegetable-salad', title: 'Garden Greens', subtitle: 'TOMATO　/　LEAFY GREENS　/　SEEDS', ingredients:['Tomato','Avocado','Greens','Radish','Seeds'], alt: 'Round ceramic plate of garden vegetables and fresh salad', image: '/assets/plates/postcard/plate-02-garden-vegetable-salad-postcard.png' },
+  { id: 'egg-greens-salad', title: 'Egg & Asparagus', subtitle: 'EGG　/　ASPARAGUS　/　HERBS', ingredients:['Egg','Asparagus','Tomato','Greens','Herbs'], alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: '/assets/plates/postcard/plate-03-egg-greens-salad-postcard.png' },
 ];
 
 export const menuItems = [
