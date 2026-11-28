@@ -11,6 +11,8 @@ const carouselStage = root.querySelector('.carousel-stage');
 const plateElements = [...root.querySelectorAll('.plate-slide')];
 const currentNumber = root.querySelector('#carousel-current');
 const menuPage = root.querySelector('#menu-page');
+const homePage = root.querySelector('#home-page');
+const detailPage = root.querySelector('#recipe-detail');
 let activePlate = 0;
 
 plateSlides.forEach(({ image }) => {
@@ -42,6 +44,7 @@ function moveCarousel(direction) {
 root.querySelector('#carousel-prev').addEventListener('click', () => moveCarousel(-1));
 root.querySelector('#carousel-next').addEventListener('click', () => moveCarousel(1));
 function goToPage(id) {
+  if (activePage === 'detail') return;
   const enteringMenu = id === '#menu-page';
   const home = root.querySelector('#home-page');
   const menu = menuPage;
@@ -73,31 +76,139 @@ function goToPage(id) {
 let activePage = 'home';
 root.querySelector('#scroll-next').addEventListener('click', () => goToPage('#menu-page'));
 root.querySelector('#scroll-home').addEventListener('click', () => goToPage('#home-page'));
+const detailImage = root.querySelector('#detail-image');
+let detailProgress = 0;
+let detailFrame = 0;
+const clamp01 = (value) => Math.max(0, Math.min(1, value));
+const easeDetail = (value) => 1 - Math.pow(1 - value, 3);
+const detailPhotos = plateSlides.map(({ image }) => {
+  const img = new Image();
+  img.src = image;
+  return img.decode?.().catch(() => undefined) || Promise.resolve();
+});
+
+function setDetailProgress(value) {
+  const p = clamp01(value);
+  detailProgress = p;
+  detailPage.style.visibility = p > 0 || activePage === 'detail' ? 'visible' : 'hidden';
+  detailPage.style.zIndex = '11';
+  homePage.style.zIndex = '12';
+  homePage.style.transform = `translate3d(0,${(-100 * p).toFixed(3)}%,0)`;
+  homePage.style.clipPath = p > 0 ? 'polygon(0 0,100% 0,100% 99%,96% 99.2%,92% 98.9%,87% 99.4%,82% 99%,77% 99.3%,72% 99%,67% 99.5%,62% 99%,57% 99.3%,52% 98.9%,47% 99.4%,42% 99%,37% 99.5%,32% 99%,27% 99.3%,22% 98.9%,17% 99.4%,12% 99%,7% 99.3%,0 99%)' : 'none';
+  root.querySelector('.persistent-header').style.opacity = String(1 - clamp01(p * 2));
+  detailPage.style.setProperty('--detail-progress', p.toFixed(4));
+  detailPage.style.setProperty('--detail-image-y', `${((1 - p) * 52).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-image-scale', (1.06 - p * .06).toFixed(4));
+  const reveal = (start, end) => clamp01((p - start) / (end - start));
+  const caption = reveal(.26, .64);
+  const line1 = reveal(.32, .76);
+  const line2 = reveal(.42, .86);
+  detailPage.style.setProperty('--detail-caption-opacity', caption.toFixed(3));
+  detailPage.style.setProperty('--detail-caption-offset', `${((1 - caption) * 12).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-title-opacity', line1.toFixed(3));
+  detailPage.style.setProperty('--detail-title-offset', `${((1 - line1) * 20).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-title-clip', `${((1 - line1) * 100).toFixed(1)}%`);
+  detailPage.style.setProperty('--detail-title-second-opacity', line2.toFixed(3));
+  detailPage.style.setProperty('--detail-title-second-offset', `${((1 - line2) * 20).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-title-second-clip', `${((1 - line2) * 100).toFixed(1)}%`);
+  detailPage.setAttribute('aria-hidden', String(p < 1));
+}
+
+function prepareRecipe() {
+  const plate = plateSlides[activePlate];
+  detailImage.src = plate.image;
+  detailImage.alt = plate.alt;
+  const words = plate.title.split(' ');
+  const midpoint = Math.ceil(words.length / 2);
+  root.querySelector('#detail-title').innerHTML = `<span>${words.slice(0, midpoint).join(' ')}</span><span>${words.slice(midpoint).join(' ')}</span>`;
+  root.querySelector('#method-title').textContent = plate.title;
+  root.querySelector('#detail-ingredients').replaceChildren(...plate.ingredients.map((name) => { const li = document.createElement('li'); li.textContent = name; return li; }));
+  root.querySelector('#detail-steps').replaceChildren(...plate.steps.map((step) => { const li = document.createElement('li'); li.textContent = step; return li; }));
+  detailPage.scrollTop = 0;
+}
+
+function animateDetail(target, onDone) {
+  cancelAnimationFrame(detailFrame);
+  const from = detailProgress;
+  const start = performance.now();
+  const duration = Math.max(280, 1100 * Math.abs(target - from));
+  const tick = (now) => {
+    const t = clamp01((now - start) / duration);
+    setDetailProgress(from + (target - from) * easeDetail(t));
+    if (t < 1) detailFrame = requestAnimationFrame(tick);
+    else { activePage = target === 1 ? 'detail' : 'home'; setDetailProgress(target); onDone?.(); }
+  };
+  detailFrame = requestAnimationFrame(tick);
+}
+
+async function openRecipe() {
+  if (activePage !== 'home' || detailProgress > 0 || pageScroll.dataset.transitioning === 'true') return;
+  prepareRecipe();
+  await detailPhotos[activePlate];
+  animateDetail(1);
+}
+function closeRecipe(onDone) { if (activePage === 'detail') animateDetail(0, onDone); }
+root.querySelector('#open-recipe').addEventListener('click', openRecipe);
+root.querySelector('#close-recipe').addEventListener('click', () => closeRecipe());
+root.querySelector('#detail-menu').addEventListener('click', () => closeRecipe(() => goToPage('#menu-page')));
 let pageDrag;
 pageScroll.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-stage,.carousel-controls,.scroll-cue')) return;
   pageDrag = { y: event.clientY };
 });
+pageScroll.addEventListener('pointermove', (event) => {
+  if (!pageDrag || (activePage !== 'home' && activePage !== 'detail')) return;
+  const delta = event.clientY - pageDrag.y;
+  if (activePage === 'home' && delta < -10) {
+    if (detailProgress === 0) prepareRecipe();
+    cancelAnimationFrame(detailFrame);
+    setDetailProgress(-delta / (pageScroll.clientHeight * .83));
+  } else if (activePage === 'detail' && delta > 10 && detailPage.scrollTop === 0) {
+    cancelAnimationFrame(detailFrame);
+    setDetailProgress(1 - delta / (pageScroll.clientHeight * .83));
+  }
+});
 pageScroll.addEventListener('pointerup', (event) => {
   if (!pageDrag) return;
   const delta = event.clientY - pageDrag.y;
   pageDrag = undefined;
-  if (Math.abs(delta) > 55) goToPage(delta < 0 ? '#menu-page' : '#home-page');
+  if (detailProgress > 0 && activePage === 'home') animateDetail(detailProgress > .18 || delta < -55 ? 1 : 0);
+  else if (activePage === 'detail' && detailProgress < 1) animateDetail(detailProgress < .82 || delta > 55 ? 0 : 1);
+  else if (delta > 55 && activePage === 'menu') goToPage('#home-page');
 });
-pageScroll.addEventListener('pointercancel', () => { pageDrag = undefined; });
+pageScroll.addEventListener('pointercancel', () => {
+  pageDrag = undefined;
+  if (activePage === 'home' && detailProgress > 0) animateDetail(0);
+  if (activePage === 'detail' && detailProgress < 1) animateDetail(1);
+});
 
 let pointerOrigin;
 carouselStage.addEventListener('pointerdown', (event) => {
   pointerOrigin = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  carouselStage.setPointerCapture(event.pointerId);
+});
+carouselStage.addEventListener('pointermove', (event) => {
+  if (!pointerOrigin || event.pointerId !== pointerOrigin.id || activePage !== 'home') return;
+  const deltaX = event.clientX - pointerOrigin.x;
+  const deltaY = event.clientY - pointerOrigin.y;
+  if (deltaY < -10 && Math.abs(deltaY) > Math.abs(deltaX)) {
+    if (detailProgress === 0) prepareRecipe();
+    cancelAnimationFrame(detailFrame);
+    setDetailProgress(-deltaY / (pageScroll.clientHeight * .83));
+  }
 });
 carouselStage.addEventListener('pointerup', (event) => {
   if (!pointerOrigin || event.pointerId !== pointerOrigin.id) return;
   const deltaX = event.clientX - pointerOrigin.x;
   const deltaY = event.clientY - pointerOrigin.y;
   pointerOrigin = undefined;
-  if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) moveCarousel(deltaX < 0 ? 1 : -1);
+  if (detailProgress > 0) animateDetail(detailProgress > .18 || deltaY < -55 ? 1 : 0);
+  else if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) moveCarousel(deltaX < 0 ? 1 : -1);
 });
-carouselStage.addEventListener('pointercancel', () => { pointerOrigin = undefined; });
+carouselStage.addEventListener('pointercancel', () => {
+  pointerOrigin = undefined;
+  if (activePage === 'home' && detailProgress > 0) animateDetail(0);
+});
 renderCarousel();
 root.querySelectorAll('.postcard').forEach((card) => {
   const toggle = card.querySelector('.postcard-toggle');
@@ -127,6 +238,7 @@ const loopButtons = [...root.querySelectorAll('.menu-item')];
 const loopSetSize = () => (loopButtons[0].offsetHeight + (Number.parseFloat(getComputedStyle(menuTrack).rowGap) || 0)) * menuItems.length;
 let scrollFrame = 0;
 let settleTimer = 0;
+let clickTargetButton = null;
 
 function centerOf(button) {
   const menuRect = menuWindow.getBoundingClientRect();
@@ -137,8 +249,10 @@ function centerOf(button) {
 function updateFromScroll() {
   scrollFrame = 0;
   const setSize = loopSetSize();
-  if (menuWindow.scrollTop < setSize) menuWindow.scrollTop += setSize;
-  else if (menuWindow.scrollTop >= setSize * 2) menuWindow.scrollTop -= setSize;
+  if (!clickTargetButton) {
+    if (menuWindow.scrollTop < setSize) menuWindow.scrollTop += setSize;
+    else if (menuWindow.scrollTop >= setSize * 2) menuWindow.scrollTop -= setSize;
+  }
   let nearest = 0;
   let nearestDistance = Infinity;
   loopButtons.forEach((button, index) => {
@@ -165,7 +279,7 @@ function updateFromScroll() {
 }
 
 function snapToNearest() {
-  if (mouseDrag?.moved) return;
+  if (mouseDrag?.moved || clickTargetButton) return;
   updateFromScroll();
   const selected = loopButtons.find((button) => button.classList.contains('is-selected'));
   if (!selected) return;
@@ -180,10 +294,32 @@ function scheduleSnap() {
   settleTimer = window.setTimeout(snapToNearest, 140);
 }
 
+function finishClickScroll() {
+  if (!clickTargetButton) return;
+  const offset = centerOf(clickTargetButton);
+  if (Math.abs(offset) > 1) {
+    menuWindow.scrollTo({ top: menuWindow.scrollTop + offset, behavior: 'smooth' });
+    settleTimer = window.setTimeout(finishClickScroll, 100);
+    return;
+  }
+  clickTargetButton = null;
+  menuWindow.classList.remove('is-programmatic-scroll');
+  updateFromScroll();
+}
+
 menuWindow.addEventListener('scroll', () => {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(updateFromScroll);
-  scheduleSnap();
+  if (clickTargetButton) {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(finishClickScroll, 120);
+  } else {
+    scheduleSnap();
+  }
 }, { passive: true });
+menuWindow.addEventListener('scrollend', () => {
+  if (clickTargetButton) finishClickScroll();
+  else snapToNearest();
+});
 
 let mouseDrag;
 let didDrag = false;
@@ -217,8 +353,12 @@ menuWindow.addEventListener('pointercancel', finishMouseDrag);
 loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
     if (didDrag) return;
+    window.clearTimeout(settleTimer);
     const targetIndex = Number(button.dataset.index);
-    const currentLoopIndex = loopButtons.findIndex((item) => item.classList.contains('is-selected'));
+    const currentLoopIndex = loopButtons.reduce((closest, item, index) => {
+      if (closest < 0 || Math.abs(centerOf(item)) < Math.abs(centerOf(loopButtons[closest]))) return index;
+      return closest;
+    }, -1);
     const matchingIndexes = loopButtons
       .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
       .filter((index) => index >= 0);
@@ -227,12 +367,14 @@ loopButtons.forEach((button) => {
       const closestDistance = Math.abs(closest - currentLoopIndex);
       return distance < closestDistance ? index : closest;
     }, matchingIndexes[0]);
-    // Always move to the nearest visible copy of the clicked feature. At the
-    // circular seam (01 <-> 06), this is the adjacent copy, not a long jump.
+    // Select the closest repeated copy, including the 01/06 wrap at the seam.
     const itemRect = loopButtons[targetLoopIndex].getBoundingClientRect();
     const windowRect = menuWindow.getBoundingClientRect();
     const targetScrollTop = menuWindow.scrollTop + itemRect.top + itemRect.height / 2 - (windowRect.top + windowRect.height / 2);
+    clickTargetButton = loopButtons[targetLoopIndex];
+    menuWindow.classList.add('is-programmatic-scroll');
     menuWindow.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+    settleTimer = window.setTimeout(finishClickScroll, 120);
   });
 });
 

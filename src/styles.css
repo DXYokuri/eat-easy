@@ -47,7 +47,30 @@ button { -webkit-tap-highlight-color: transparent; }
 .persistent-masthead .icon { width:24px; height:24px; }
 .page-section { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 100%; overflow: hidden; background: var(--paper); backface-visibility: hidden; will-change: transform; }
 .home-page { z-index: 2; transform: translate3d(0,0,0); }
+.home-page { touch-action: none; }
 .menu-page { z-index: 1; transform: translate3d(0,100%,0); visibility: hidden; }
+.recipe-detail { z-index: 0; visibility: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--paper); scrollbar-width: none; }
+.recipe-detail::-webkit-scrollbar { display: none; }
+.detail-hero { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; background: var(--paper); }
+.detail-clip-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.detail-photo { position: absolute; inset: 0; overflow: hidden; background: #b7a185; clip-path: url(#detail-torn-clip); }
+.detail-photo img { position: absolute; display: block; width: 158%; height: auto; max-width: none; right: -62%; bottom: -12%; object-fit: contain; transform: translate3d(0,var(--detail-image-y,52px),0) scale(var(--detail-image-scale,1.06)); transform-origin: 66% 67%; will-change: transform; }
+.detail-copy { position: absolute; z-index: 2; top: 16.8%; left: 8%; width: 77%; color: var(--olive); pointer-events: none; }
+.detail-kicker,.detail-subtitle { margin: 0; font: 500 clamp(9px,2.2vw,14px)/1.3 var(--sans); letter-spacing: .43em; }
+.detail-kicker span { padding: 0 .55em; }
+.detail-copy h1 { display: flex; flex-direction: column; margin: 10.5% 0 10%; font: 400 clamp(50px,12vw,90px)/.94 var(--display); letter-spacing: -.055em; }
+.detail-copy h1 span { display: block; opacity: var(--detail-title-opacity,0); transform: translate3d(0,var(--detail-title-offset,20px),0); clip-path: inset(0 0 var(--detail-title-clip,100%) 0); }
+.detail-copy h1 span + span { opacity: var(--detail-title-second-opacity,0); transform: translate3d(0,var(--detail-title-second-offset,20px),0); clip-path: inset(0 0 var(--detail-title-second-clip,100%) 0); }
+.detail-kicker,.detail-rule,.detail-subtitle { opacity: var(--detail-caption-opacity,0); transform: translate3d(0,var(--detail-caption-offset,12px),0); }
+.detail-rule { display: block; width: 30px; height: 1px; margin: 0 0 6.5%; background: #988d6d; }
+.detail-back,.detail-menu { position: absolute; z-index: 3; top: max(30px,env(safe-area-inset-top)); display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; background: transparent; color: var(--olive); cursor: pointer; }
+.detail-back { left: 5%; }.detail-back svg { width: 22px; height: 22px; stroke-width: 1.5; }
+.detail-menu { right: 5%; align-content: center; gap: 7px; }.detail-menu span { display: block; width: 22px; height: 1px; background: currentColor; }
+.detail-scroll-hint { position: absolute; z-index: 3; left: 50%; bottom: max(23px,env(safe-area-inset-bottom)); display: grid; place-items: center; width: 44px; height: 44px; color: var(--paper); transform: translateX(-50%); }.detail-scroll-hint svg { width: 31px; height: 31px; }
+.detail-method { min-height: 70svh; padding: 62px 8% 90px; color: var(--olive); background: var(--paper); }
+.method-kicker { font: 500 10px var(--sans); letter-spacing: .35em; }.detail-method h2 { margin: 15px 0 45px; font: 400 clamp(38px,10vw,70px)/1 var(--display); }.method-columns { display: grid; gap: 26px; }.method-columns h3 { font: 400 25px var(--display); }.method-columns li { padding: 0 0 12px 4px; font: 13px/1.6 var(--sans); }
+.detail-entry { grid-column: 3; justify-self: end; display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; color: #927d5d; background: transparent; cursor: pointer; }.detail-entry svg { width: 25px; height: 25px; }
+.page-scroll.is-detail .persistent-header { opacity: 0; pointer-events: none; }
 .home-canvas { position: relative; display: grid; grid-template-rows: max(78px, calc(env(safe-area-inset-top) + 68px)) clamp(104px, 14svh, 132px) minmax(0, 1fr) clamp(82px, 10svh, 96px); width: 100%; height: 100%; min-height: 100svh; min-height: 100dvh; padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); overflow: hidden; isolation: isolate; background: var(--paper); }
 .home-canvas > .status-bar { position: fixed; z-index: 50; inset: max(env(safe-area-inset-top), 10px) max(calc((100vw - 452px)/2 + 28px), 28px) auto; pointer-events:none; }
 .home-header { position: fixed; z-index: 50; top: max(calc(env(safe-area-inset-top) + 36px), 38px); left: max(calc((100vw - 452px)/2 + 24px), 24px); right: max(calc((100vw - 452px)/2 + 23px), 23px); height: 70px; display: flex; align-items: flex-start; justify-content: space-between; }
@@ -65,7 +88,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .home-kicker span { padding: 0 4px; color: #a49f8a; }
 .landscape-backdrop { position: absolute; z-index: 1; right: -5%; bottom: 18%; width: 45%; height: 92px; overflow: hidden; clip-path: polygon(0 12%,100% 0,100% 100%,13% 100%); opacity: .64; }
 .landscape-backdrop::before { content: ''; position: absolute; inset: 0; background-image: url('/assets/decorations/rural-landscape.webp'); background-size: cover; background-position: center 58%; filter: sepia(.36) saturate(.62); }
-.carousel-stage { position: relative; z-index: 3; grid-row: 3; min-height: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.carousel-stage { position: relative; z-index: 3; grid-row: 3; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .plate-slide { position:absolute; top:40%; left:var(--plate-left,50%); width:min(82vw,370px); aspect-ratio:1.08 / 1; height:auto; margin:0; opacity:var(--plate-opacity,.82); z-index:var(--plate-z,2); transform:translate(-50%,-50%) scale(var(--plate-scale,.72)); transition:left .72s cubic-bezier(.2,.72,.22,1),transform .72s cubic-bezier(.2,.72,.22,1),opacity .5s ease; pointer-events:none; }
 .plate-slide.is-active { pointer-events:auto; }
 .postcard { position:relative; width:100%; height:100%; padding:10.5% 5.6% 3.5%; border:1px solid rgba(255,255,255,.95); border-radius:clamp(17px,4.1vw,20px); background:#f5f0e7; box-shadow:0 14px 28px rgba(75,65,43,.16); transition:transform .48s cubic-bezier(.2,.72,.22,1); }

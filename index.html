@@ -56,7 +56,30 @@ button { -webkit-tap-highlight-color: transparent; }
 .persistent-masthead .icon { width:24px; height:24px; }
 .page-section { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 100%; overflow: hidden; background: var(--paper); backface-visibility: hidden; will-change: transform; }
 .home-page { z-index: 2; transform: translate3d(0,0,0); }
+.home-page { touch-action: none; }
 .menu-page { z-index: 1; transform: translate3d(0,100%,0); visibility: hidden; }
+.recipe-detail { z-index: 0; visibility: hidden; overflow-y: auto; overscroll-behavior: contain; background: var(--paper); scrollbar-width: none; }
+.recipe-detail::-webkit-scrollbar { display: none; }
+.detail-hero { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; background: var(--paper); }
+.detail-clip-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.detail-photo { position: absolute; inset: 0; overflow: hidden; background: #b7a185; clip-path: url(#detail-torn-clip); }
+.detail-photo img { position: absolute; display: block; width: 158%; height: auto; max-width: none; right: -62%; bottom: -12%; object-fit: contain; transform: translate3d(0,var(--detail-image-y,52px),0) scale(var(--detail-image-scale,1.06)); transform-origin: 66% 67%; will-change: transform; }
+.detail-copy { position: absolute; z-index: 2; top: 16.8%; left: 8%; width: 77%; color: var(--olive); pointer-events: none; }
+.detail-kicker,.detail-subtitle { margin: 0; font: 500 clamp(9px,2.2vw,14px)/1.3 var(--sans); letter-spacing: .43em; }
+.detail-kicker span { padding: 0 .55em; }
+.detail-copy h1 { display: flex; flex-direction: column; margin: 10.5% 0 10%; font: 400 clamp(50px,12vw,90px)/.94 var(--display); letter-spacing: -.055em; }
+.detail-copy h1 span { display: block; opacity: var(--detail-title-opacity,0); transform: translate3d(0,var(--detail-title-offset,20px),0); clip-path: inset(0 0 var(--detail-title-clip,100%) 0); }
+.detail-copy h1 span + span { opacity: var(--detail-title-second-opacity,0); transform: translate3d(0,var(--detail-title-second-offset,20px),0); clip-path: inset(0 0 var(--detail-title-second-clip,100%) 0); }
+.detail-kicker,.detail-rule,.detail-subtitle { opacity: var(--detail-caption-opacity,0); transform: translate3d(0,var(--detail-caption-offset,12px),0); }
+.detail-rule { display: block; width: 30px; height: 1px; margin: 0 0 6.5%; background: #988d6d; }
+.detail-back,.detail-menu { position: absolute; z-index: 3; top: max(30px,env(safe-area-inset-top)); display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; background: transparent; color: var(--olive); cursor: pointer; }
+.detail-back { left: 5%; }.detail-back svg { width: 22px; height: 22px; stroke-width: 1.5; }
+.detail-menu { right: 5%; align-content: center; gap: 7px; }.detail-menu span { display: block; width: 22px; height: 1px; background: currentColor; }
+.detail-scroll-hint { position: absolute; z-index: 3; left: 50%; bottom: max(23px,env(safe-area-inset-bottom)); display: grid; place-items: center; width: 44px; height: 44px; color: var(--paper); transform: translateX(-50%); }.detail-scroll-hint svg { width: 31px; height: 31px; }
+.detail-method { min-height: 70svh; padding: 62px 8% 90px; color: var(--olive); background: var(--paper); }
+.method-kicker { font: 500 10px var(--sans); letter-spacing: .35em; }.detail-method h2 { margin: 15px 0 45px; font: 400 clamp(38px,10vw,70px)/1 var(--display); }.method-columns { display: grid; gap: 26px; }.method-columns h3 { font: 400 25px var(--display); }.method-columns li { padding: 0 0 12px 4px; font: 13px/1.6 var(--sans); }
+.detail-entry { grid-column: 3; justify-self: end; display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; color: #927d5d; background: transparent; cursor: pointer; }.detail-entry svg { width: 25px; height: 25px; }
+.page-scroll.is-detail .persistent-header { opacity: 0; pointer-events: none; }
 .home-canvas { position: relative; display: grid; grid-template-rows: max(78px, calc(env(safe-area-inset-top) + 68px)) clamp(104px, 14svh, 132px) minmax(0, 1fr) clamp(82px, 10svh, 96px); width: 100%; height: 100%; min-height: 100svh; min-height: 100dvh; padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); overflow: hidden; isolation: isolate; background: var(--paper); }
 .home-canvas > .status-bar { position: fixed; z-index: 50; inset: max(env(safe-area-inset-top), 10px) max(calc((100vw - 452px)/2 + 28px), 28px) auto; pointer-events:none; }
 .home-header { position: fixed; z-index: 50; top: max(calc(env(safe-area-inset-top) + 36px), 38px); left: max(calc((100vw - 452px)/2 + 24px), 24px); right: max(calc((100vw - 452px)/2 + 23px), 23px); height: 70px; display: flex; align-items: flex-start; justify-content: space-between; }
@@ -74,7 +97,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .home-kicker span { padding: 0 4px; color: #a49f8a; }
 .landscape-backdrop { position: absolute; z-index: 1; right: -5%; bottom: 18%; width: 45%; height: 92px; overflow: hidden; clip-path: polygon(0 12%,100% 0,100% 100%,13% 100%); opacity: .64; }
 .landscape-backdrop::before { content: ''; position: absolute; inset: 0; background-image: url('./public/assets/decorations/rural-landscape.webp'); background-size: cover; background-position: center 58%; filter: sepia(.36) saturate(.62); }
-.carousel-stage { position: relative; z-index: 3; grid-row: 3; min-height: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.carousel-stage { position: relative; z-index: 3; grid-row: 3; min-height: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .plate-slide { position:absolute; top:40%; left:var(--plate-left,50%); width:min(82vw,370px); aspect-ratio:1.08 / 1; height:auto; margin:0; opacity:var(--plate-opacity,.82); z-index:var(--plate-z,2); transform:translate(-50%,-50%) scale(var(--plate-scale,.72)); transition:left .72s cubic-bezier(.2,.72,.22,1),transform .72s cubic-bezier(.2,.72,.22,1),opacity .5s ease; pointer-events:none; }
 .plate-slide.is-active { pointer-events:auto; }
 .postcard { position:relative; width:100%; height:100%; padding:10.5% 5.6% 3.5%; border:1px solid rgba(255,255,255,.95); border-radius:clamp(17px,4.1vw,20px); background:#f5f0e7; box-shadow:0 14px 28px rgba(75,65,43,.16); transition:transform .48s cubic-bezier(.2,.72,.22,1); }
@@ -284,9 +307,9 @@ const imageAssets = {
 };
 
 const plateSlides = [
-  { id: 'egg-roasted-salad', title: 'Prosciutto Salad', subtitle: 'FRESH GREENS　/　EGG　/　PARMESAN', ingredients:['Prosciutto','Egg','Tomato','Greens','Parmesan'], alt: 'Round ceramic plate of roasted egg, greens, and salad', image: './public/assets/plates/postcard/plate-01-egg-roasted-salad-postcard.png' },
-  { id: 'garden-vegetable-salad', title: 'Garden Greens', subtitle: 'TOMATO　/　LEAFY GREENS　/　SEEDS', ingredients:['Tomato','Avocado','Greens','Radish','Seeds'], alt: 'Round ceramic plate of garden vegetables and fresh salad', image: './public/assets/plates/postcard/plate-02-garden-vegetable-salad-postcard.png' },
-  { id: 'egg-greens-salad', title: 'Egg & Asparagus', subtitle: 'EGG　/　ASPARAGUS　/　HERBS', ingredients:['Egg','Asparagus','Tomato','Greens','Herbs'], alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: './public/assets/plates/postcard/plate-03-egg-greens-salad-postcard.png' },
+  { id: 'egg-roasted-salad', title: 'Prosciutto Salad', subtitle: 'FRESH GREENS　/　EGG　/　PARMESAN', ingredients:['Prosciutto','Egg','Tomato','Greens','Parmesan'], steps:['Wash and dry the greens, tomatoes and radishes.','Cook the egg until the yolk is softly set.','Arrange the vegetables and prosciutto on the plate. Finish with egg and parmesan.'], alt: 'Round ceramic plate of roasted egg, greens, and salad', image: './public/assets/plates/postcard/plate-01-egg-roasted-salad-postcard.png' },
+  { id: 'garden-vegetable-salad', title: 'Garden Greens', subtitle: 'TOMATO　/　LEAFY GREENS　/　SEEDS', ingredients:['Tomato','Avocado','Greens','Radish','Seeds'], steps:['Rinse the vegetables and gently dry the leaves.','Slice the tomato, avocado and radish.','Layer the greens and vegetables, then scatter the seeds over the top.'], alt: 'Round ceramic plate of garden vegetables and fresh salad', image: './public/assets/plates/postcard/plate-02-garden-vegetable-salad-postcard.png' },
+  { id: 'egg-greens-salad', title: 'Egg & Asparagus', subtitle: 'EGG　/　ASPARAGUS　/　HERBS', ingredients:['Egg','Asparagus','Tomato','Greens','Herbs'], steps:['Blanch or roast the asparagus until just tender.','Cook the egg and prepare the tomatoes and greens.','Arrange everything on the plate and finish with fresh herbs.'], alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: './public/assets/plates/postcard/plate-03-egg-greens-salad-postcard.png' },
 ];
 
 const menuItems = [
@@ -420,8 +443,28 @@ function HomeCarousel({ plates }) {
         <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
         </div>
+        <button class="detail-entry" id="open-recipe" type="button" aria-label="Open recipe detail">${Icon({ name: 'up' })}</button>
       </footer>
     </div>
+  </section>`;
+}
+
+function RecipeDetail() {
+  return `<section class="page-section recipe-detail" id="recipe-detail" aria-label="Recipe detail" aria-hidden="true">
+    <svg class="detail-clip-defs" width="0" height="0" aria-hidden="true"><defs><clipPath id="detail-torn-clip" clipPathUnits="objectBoundingBox"><path d="M0 .66 L.018 .656 .036 .651 .058 .648 .078 .642 .098 .636 .121 .624 .143 .618 .164 .604 .185 .594 .207 .581 .228 .573 .247 .557 .269 .548 .291 .532 .315 .522 .339 .511 .361 .504 .384 .491 .407 .484 .431 .475 .455 .469 .479 .459 .502 .455 .526 .448 .549 .446 .572 .438 .596 .434 .618 .425 .638 .416 .657 .407 .675 .415 .694 .411 .711 .402 .731 .393 .749 .386 .767 .375 .785 .367 .804 .358 .825 .352 .845 .348 .867 .341 .889 .336 .912 .332 .934 .328 .955 .325 .977 .322 1 .32 L1 1 H0 Z"/></clipPath></defs></svg>
+    <div class="detail-hero">
+      <div class="detail-photo"><img id="detail-image" alt="" decoding="sync" /></div>
+      <div class="detail-copy">
+        <p class="detail-kicker">RECIPE <span>/</span> TUTORIAL</p>
+        <h1 id="detail-title"><span>Prosciutto</span><span>Salad</span></h1>
+        <i class="detail-rule"></i>
+        <p class="detail-subtitle">STEP BY STEP</p>
+      </div>
+      <button class="detail-back" id="close-recipe" type="button" aria-label="Back to recipes">${Icon({ name: 'left' })}</button>
+      <button class="detail-menu" id="detail-menu" type="button" aria-label="Open feature menu"><span></span><span></span></button>
+      <a class="detail-scroll-hint" href="#recipe-method" aria-label="View ingredients and method">${Icon({ name: 'down' })}</a>
+    </div>
+    <div class="detail-method" id="recipe-method"><p class="method-kicker">THE RECIPE</p><h2 id="method-title"></h2><div class="method-columns"><section><h3>Ingredients</h3><ul id="detail-ingredients"></ul></section><section><h3>Step by step</h3><ol id="detail-steps"></ol></section></div></div>
   </section>`;
 }
 
@@ -456,6 +499,7 @@ function App({ menuItems, bottomNavigation, plates }) {
     <div class="page-scroll" id="page-scroll" aria-live="off">
       ${HomeCarousel({ plates })}
       ${MenuPage({ menuItems, bottomNavigation })}
+      ${RecipeDetail()}
     </div>
   </div>`;
 }
@@ -622,6 +666,8 @@ const carouselStage = root.querySelector('.carousel-stage');
 const plateElements = [...root.querySelectorAll('.plate-slide')];
 const currentNumber = root.querySelector('#carousel-current');
 const menuPage = root.querySelector('#menu-page');
+const homePage = root.querySelector('#home-page');
+const detailPage = root.querySelector('#recipe-detail');
 let activePlate = 0;
 
 plateSlides.forEach(({ image }) => {
@@ -653,6 +699,7 @@ function moveCarousel(direction) {
 root.querySelector('#carousel-prev').addEventListener('click', () => moveCarousel(-1));
 root.querySelector('#carousel-next').addEventListener('click', () => moveCarousel(1));
 function goToPage(id) {
+  if (activePage === 'detail') return;
   const enteringMenu = id === '#menu-page';
   const home = root.querySelector('#home-page');
   const menu = menuPage;
@@ -684,31 +731,139 @@ function goToPage(id) {
 let activePage = 'home';
 root.querySelector('#scroll-next').addEventListener('click', () => goToPage('#menu-page'));
 root.querySelector('#scroll-home').addEventListener('click', () => goToPage('#home-page'));
+const detailImage = root.querySelector('#detail-image');
+let detailProgress = 0;
+let detailFrame = 0;
+const clamp01 = (value) => Math.max(0, Math.min(1, value));
+const easeDetail = (value) => 1 - Math.pow(1 - value, 3);
+const detailPhotos = plateSlides.map(({ image }) => {
+  const img = new Image();
+  img.src = image;
+  return img.decode?.().catch(() => undefined) || Promise.resolve();
+});
+
+function setDetailProgress(value) {
+  const p = clamp01(value);
+  detailProgress = p;
+  detailPage.style.visibility = p > 0 || activePage === 'detail' ? 'visible' : 'hidden';
+  detailPage.style.zIndex = '11';
+  homePage.style.zIndex = '12';
+  homePage.style.transform = `translate3d(0,${(-100 * p).toFixed(3)}%,0)`;
+  homePage.style.clipPath = p > 0 ? 'polygon(0 0,100% 0,100% 99%,96% 99.2%,92% 98.9%,87% 99.4%,82% 99%,77% 99.3%,72% 99%,67% 99.5%,62% 99%,57% 99.3%,52% 98.9%,47% 99.4%,42% 99%,37% 99.5%,32% 99%,27% 99.3%,22% 98.9%,17% 99.4%,12% 99%,7% 99.3%,0 99%)' : 'none';
+  root.querySelector('.persistent-header').style.opacity = String(1 - clamp01(p * 2));
+  detailPage.style.setProperty('--detail-progress', p.toFixed(4));
+  detailPage.style.setProperty('--detail-image-y', `${((1 - p) * 52).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-image-scale', (1.06 - p * .06).toFixed(4));
+  const reveal = (start, end) => clamp01((p - start) / (end - start));
+  const caption = reveal(.26, .64);
+  const line1 = reveal(.32, .76);
+  const line2 = reveal(.42, .86);
+  detailPage.style.setProperty('--detail-caption-opacity', caption.toFixed(3));
+  detailPage.style.setProperty('--detail-caption-offset', `${((1 - caption) * 12).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-title-opacity', line1.toFixed(3));
+  detailPage.style.setProperty('--detail-title-offset', `${((1 - line1) * 20).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-title-clip', `${((1 - line1) * 100).toFixed(1)}%`);
+  detailPage.style.setProperty('--detail-title-second-opacity', line2.toFixed(3));
+  detailPage.style.setProperty('--detail-title-second-offset', `${((1 - line2) * 20).toFixed(1)}px`);
+  detailPage.style.setProperty('--detail-title-second-clip', `${((1 - line2) * 100).toFixed(1)}%`);
+  detailPage.setAttribute('aria-hidden', String(p < 1));
+}
+
+function prepareRecipe() {
+  const plate = plateSlides[activePlate];
+  detailImage.src = plate.image;
+  detailImage.alt = plate.alt;
+  const words = plate.title.split(' ');
+  const midpoint = Math.ceil(words.length / 2);
+  root.querySelector('#detail-title').innerHTML = `<span>${words.slice(0, midpoint).join(' ')}</span><span>${words.slice(midpoint).join(' ')}</span>`;
+  root.querySelector('#method-title').textContent = plate.title;
+  root.querySelector('#detail-ingredients').replaceChildren(...plate.ingredients.map((name) => { const li = document.createElement('li'); li.textContent = name; return li; }));
+  root.querySelector('#detail-steps').replaceChildren(...plate.steps.map((step) => { const li = document.createElement('li'); li.textContent = step; return li; }));
+  detailPage.scrollTop = 0;
+}
+
+function animateDetail(target, onDone) {
+  cancelAnimationFrame(detailFrame);
+  const from = detailProgress;
+  const start = performance.now();
+  const duration = Math.max(280, 1100 * Math.abs(target - from));
+  const tick = (now) => {
+    const t = clamp01((now - start) / duration);
+    setDetailProgress(from + (target - from) * easeDetail(t));
+    if (t < 1) detailFrame = requestAnimationFrame(tick);
+    else { activePage = target === 1 ? 'detail' : 'home'; setDetailProgress(target); onDone?.(); }
+  };
+  detailFrame = requestAnimationFrame(tick);
+}
+
+async function openRecipe() {
+  if (activePage !== 'home' || detailProgress > 0 || pageScroll.dataset.transitioning === 'true') return;
+  prepareRecipe();
+  await detailPhotos[activePlate];
+  animateDetail(1);
+}
+function closeRecipe(onDone) { if (activePage === 'detail') animateDetail(0, onDone); }
+root.querySelector('#open-recipe').addEventListener('click', openRecipe);
+root.querySelector('#close-recipe').addEventListener('click', () => closeRecipe());
+root.querySelector('#detail-menu').addEventListener('click', () => closeRecipe(() => goToPage('#menu-page')));
 let pageDrag;
 pageScroll.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-stage,.carousel-controls,.scroll-cue')) return;
   pageDrag = { y: event.clientY };
 });
+pageScroll.addEventListener('pointermove', (event) => {
+  if (!pageDrag || (activePage !== 'home' && activePage !== 'detail')) return;
+  const delta = event.clientY - pageDrag.y;
+  if (activePage === 'home' && delta < -10) {
+    if (detailProgress === 0) prepareRecipe();
+    cancelAnimationFrame(detailFrame);
+    setDetailProgress(-delta / (pageScroll.clientHeight * .83));
+  } else if (activePage === 'detail' && delta > 10 && detailPage.scrollTop === 0) {
+    cancelAnimationFrame(detailFrame);
+    setDetailProgress(1 - delta / (pageScroll.clientHeight * .83));
+  }
+});
 pageScroll.addEventListener('pointerup', (event) => {
   if (!pageDrag) return;
   const delta = event.clientY - pageDrag.y;
   pageDrag = undefined;
-  if (Math.abs(delta) > 55) goToPage(delta < 0 ? '#menu-page' : '#home-page');
+  if (detailProgress > 0 && activePage === 'home') animateDetail(detailProgress > .18 || delta < -55 ? 1 : 0);
+  else if (activePage === 'detail' && detailProgress < 1) animateDetail(detailProgress < .82 || delta > 55 ? 0 : 1);
+  else if (delta > 55 && activePage === 'menu') goToPage('#home-page');
 });
-pageScroll.addEventListener('pointercancel', () => { pageDrag = undefined; });
+pageScroll.addEventListener('pointercancel', () => {
+  pageDrag = undefined;
+  if (activePage === 'home' && detailProgress > 0) animateDetail(0);
+  if (activePage === 'detail' && detailProgress < 1) animateDetail(1);
+});
 
 let pointerOrigin;
 carouselStage.addEventListener('pointerdown', (event) => {
   pointerOrigin = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  carouselStage.setPointerCapture(event.pointerId);
+});
+carouselStage.addEventListener('pointermove', (event) => {
+  if (!pointerOrigin || event.pointerId !== pointerOrigin.id || activePage !== 'home') return;
+  const deltaX = event.clientX - pointerOrigin.x;
+  const deltaY = event.clientY - pointerOrigin.y;
+  if (deltaY < -10 && Math.abs(deltaY) > Math.abs(deltaX)) {
+    if (detailProgress === 0) prepareRecipe();
+    cancelAnimationFrame(detailFrame);
+    setDetailProgress(-deltaY / (pageScroll.clientHeight * .83));
+  }
 });
 carouselStage.addEventListener('pointerup', (event) => {
   if (!pointerOrigin || event.pointerId !== pointerOrigin.id) return;
   const deltaX = event.clientX - pointerOrigin.x;
   const deltaY = event.clientY - pointerOrigin.y;
   pointerOrigin = undefined;
-  if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) moveCarousel(deltaX < 0 ? 1 : -1);
+  if (detailProgress > 0) animateDetail(detailProgress > .18 || deltaY < -55 ? 1 : 0);
+  else if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) moveCarousel(deltaX < 0 ? 1 : -1);
 });
-carouselStage.addEventListener('pointercancel', () => { pointerOrigin = undefined; });
+carouselStage.addEventListener('pointercancel', () => {
+  pointerOrigin = undefined;
+  if (activePage === 'home' && detailProgress > 0) animateDetail(0);
+});
 renderCarousel();
 root.querySelectorAll('.postcard').forEach((card) => {
   const toggle = card.querySelector('.postcard-toggle');
@@ -738,6 +893,7 @@ const loopButtons = [...root.querySelectorAll('.menu-item')];
 const loopSetSize = () => (loopButtons[0].offsetHeight + (Number.parseFloat(getComputedStyle(menuTrack).rowGap) || 0)) * menuItems.length;
 let scrollFrame = 0;
 let settleTimer = 0;
+let clickTargetButton = null;
 
 function centerOf(button) {
   const menuRect = menuWindow.getBoundingClientRect();
@@ -748,8 +904,10 @@ function centerOf(button) {
 function updateFromScroll() {
   scrollFrame = 0;
   const setSize = loopSetSize();
-  if (menuWindow.scrollTop < setSize) menuWindow.scrollTop += setSize;
-  else if (menuWindow.scrollTop >= setSize * 2) menuWindow.scrollTop -= setSize;
+  if (!clickTargetButton) {
+    if (menuWindow.scrollTop < setSize) menuWindow.scrollTop += setSize;
+    else if (menuWindow.scrollTop >= setSize * 2) menuWindow.scrollTop -= setSize;
+  }
   let nearest = 0;
   let nearestDistance = Infinity;
   loopButtons.forEach((button, index) => {
@@ -776,7 +934,7 @@ function updateFromScroll() {
 }
 
 function snapToNearest() {
-  if (mouseDrag?.moved) return;
+  if (mouseDrag?.moved || clickTargetButton) return;
   updateFromScroll();
   const selected = loopButtons.find((button) => button.classList.contains('is-selected'));
   if (!selected) return;
@@ -791,10 +949,32 @@ function scheduleSnap() {
   settleTimer = window.setTimeout(snapToNearest, 140);
 }
 
+function finishClickScroll() {
+  if (!clickTargetButton) return;
+  const offset = centerOf(clickTargetButton);
+  if (Math.abs(offset) > 1) {
+    menuWindow.scrollTo({ top: menuWindow.scrollTop + offset, behavior: 'smooth' });
+    settleTimer = window.setTimeout(finishClickScroll, 100);
+    return;
+  }
+  clickTargetButton = null;
+  menuWindow.classList.remove('is-programmatic-scroll');
+  updateFromScroll();
+}
+
 menuWindow.addEventListener('scroll', () => {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(updateFromScroll);
-  scheduleSnap();
+  if (clickTargetButton) {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(finishClickScroll, 120);
+  } else {
+    scheduleSnap();
+  }
 }, { passive: true });
+menuWindow.addEventListener('scrollend', () => {
+  if (clickTargetButton) finishClickScroll();
+  else snapToNearest();
+});
 
 let mouseDrag;
 let didDrag = false;
@@ -828,8 +1008,12 @@ menuWindow.addEventListener('pointercancel', finishMouseDrag);
 loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
     if (didDrag) return;
+    window.clearTimeout(settleTimer);
     const targetIndex = Number(button.dataset.index);
-    const currentLoopIndex = loopButtons.findIndex((item) => item.classList.contains('is-selected'));
+    const currentLoopIndex = loopButtons.reduce((closest, item, index) => {
+      if (closest < 0 || Math.abs(centerOf(item)) < Math.abs(centerOf(loopButtons[closest]))) return index;
+      return closest;
+    }, -1);
     const matchingIndexes = loopButtons
       .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
       .filter((index) => index >= 0);
@@ -838,12 +1022,14 @@ loopButtons.forEach((button) => {
       const closestDistance = Math.abs(closest - currentLoopIndex);
       return distance < closestDistance ? index : closest;
     }, matchingIndexes[0]);
-    // Always move to the nearest visible copy of the clicked feature. At the
-    // circular seam (01 <-> 06), this is the adjacent copy, not a long jump.
+    // Select the closest repeated copy, including the 01/06 wrap at the seam.
     const itemRect = loopButtons[targetLoopIndex].getBoundingClientRect();
     const windowRect = menuWindow.getBoundingClientRect();
     const targetScrollTop = menuWindow.scrollTop + itemRect.top + itemRect.height / 2 - (windowRect.top + windowRect.height / 2);
+    clickTargetButton = loopButtons[targetLoopIndex];
+    menuWindow.classList.add('is-programmatic-scroll');
     menuWindow.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+    settleTimer = window.setTimeout(finishClickScroll, 120);
   });
 });
 

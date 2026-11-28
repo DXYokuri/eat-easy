@@ -94,8 +94,28 @@ export function HomeCarousel({ plates }) {
         <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
         </div>
+        <button class="detail-entry" id="open-recipe" type="button" aria-label="Open recipe detail">${Icon({ name: 'up' })}</button>
       </footer>
     </div>
+  </section>`;
+}
+
+export function RecipeDetail() {
+  return `<section class="page-section recipe-detail" id="recipe-detail" aria-label="Recipe detail" aria-hidden="true">
+    <svg class="detail-clip-defs" width="0" height="0" aria-hidden="true"><defs><clipPath id="detail-torn-clip" clipPathUnits="objectBoundingBox"><path d="M0 .66 L.018 .656 .036 .651 .058 .648 .078 .642 .098 .636 .121 .624 .143 .618 .164 .604 .185 .594 .207 .581 .228 .573 .247 .557 .269 .548 .291 .532 .315 .522 .339 .511 .361 .504 .384 .491 .407 .484 .431 .475 .455 .469 .479 .459 .502 .455 .526 .448 .549 .446 .572 .438 .596 .434 .618 .425 .638 .416 .657 .407 .675 .415 .694 .411 .711 .402 .731 .393 .749 .386 .767 .375 .785 .367 .804 .358 .825 .352 .845 .348 .867 .341 .889 .336 .912 .332 .934 .328 .955 .325 .977 .322 1 .32 L1 1 H0 Z"/></clipPath></defs></svg>
+    <div class="detail-hero">
+      <div class="detail-photo"><img id="detail-image" alt="" decoding="sync" /></div>
+      <div class="detail-copy">
+        <p class="detail-kicker">RECIPE <span>/</span> TUTORIAL</p>
+        <h1 id="detail-title"><span>Prosciutto</span><span>Salad</span></h1>
+        <i class="detail-rule"></i>
+        <p class="detail-subtitle">STEP BY STEP</p>
+      </div>
+      <button class="detail-back" id="close-recipe" type="button" aria-label="Back to recipes">${Icon({ name: 'left' })}</button>
+      <button class="detail-menu" id="detail-menu" type="button" aria-label="Open feature menu"><span></span><span></span></button>
+      <a class="detail-scroll-hint" href="#recipe-method" aria-label="View ingredients and method">${Icon({ name: 'down' })}</a>
+    </div>
+    <div class="detail-method" id="recipe-method"><p class="method-kicker">THE RECIPE</p><h2 id="method-title"></h2><div class="method-columns"><section><h3>Ingredients</h3><ul id="detail-ingredients"></ul></section><section><h3>Step by step</h3><ol id="detail-steps"></ol></section></div></div>
   </section>`;
 }
 
@@ -130,6 +150,7 @@ export function App({ menuItems, bottomNavigation, plates }) {
     <div class="page-scroll" id="page-scroll" aria-live="off">
       ${HomeCarousel({ plates })}
       ${MenuPage({ menuItems, bottomNavigation })}
+      ${RecipeDetail()}
     </div>
   </div>`;
 }

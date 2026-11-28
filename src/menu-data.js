@@ -8,9 +8,9 @@ export const imageAssets = {
 };
 
 export const plateSlides = [
-  { id: 'egg-roasted-salad', title: 'Prosciutto Salad', subtitle: 'FRESH GREENS　/　EGG　/　PARMESAN', ingredients:['Prosciutto','Egg','Tomato','Greens','Parmesan'], alt: 'Round ceramic plate of roasted egg, greens, and salad', image: '/assets/plates/postcard/plate-01-egg-roasted-salad-postcard.png' },
-  { id: 'garden-vegetable-salad', title: 'Garden Greens', subtitle: 'TOMATO　/　LEAFY GREENS　/　SEEDS', ingredients:['Tomato','Avocado','Greens','Radish','Seeds'], alt: 'Round ceramic plate of garden vegetables and fresh salad', image: '/assets/plates/postcard/plate-02-garden-vegetable-salad-postcard.png' },
-  { id: 'egg-greens-salad', title: 'Egg & Asparagus', subtitle: 'EGG　/　ASPARAGUS　/　HERBS', ingredients:['Egg','Asparagus','Tomato','Greens','Herbs'], alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: '/assets/plates/postcard/plate-03-egg-greens-salad-postcard.png' },
+  { id: 'egg-roasted-salad', title: 'Prosciutto Salad', subtitle: 'FRESH GREENS　/　EGG　/　PARMESAN', ingredients:['Prosciutto','Egg','Tomato','Greens','Parmesan'], steps:['Wash and dry the greens, tomatoes and radishes.','Cook the egg until the yolk is softly set.','Arrange the vegetables and prosciutto on the plate. Finish with egg and parmesan.'], alt: 'Round ceramic plate of roasted egg, greens, and salad', image: '/assets/plates/postcard/plate-01-egg-roasted-salad-postcard.png' },
+  { id: 'garden-vegetable-salad', title: 'Garden Greens', subtitle: 'TOMATO　/　LEAFY GREENS　/　SEEDS', ingredients:['Tomato','Avocado','Greens','Radish','Seeds'], steps:['Rinse the vegetables and gently dry the leaves.','Slice the tomato, avocado and radish.','Layer the greens and vegetables, then scatter the seeds over the top.'], alt: 'Round ceramic plate of garden vegetables and fresh salad', image: '/assets/plates/postcard/plate-02-garden-vegetable-salad-postcard.png' },
+  { id: 'egg-greens-salad', title: 'Egg & Asparagus', subtitle: 'EGG　/　ASPARAGUS　/　HERBS', ingredients:['Egg','Asparagus','Tomato','Greens','Herbs'], steps:['Blanch or roast the asparagus until just tender.','Cook the egg and prepare the tomatoes and greens.','Arrange everything on the plate and finish with fresh herbs.'], alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: '/assets/plates/postcard/plate-03-egg-greens-salad-postcard.png' },
 ];
 
 export const menuItems = [
