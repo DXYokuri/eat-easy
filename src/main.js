@@ -28,6 +28,9 @@ function renderCarousel() {
     plate.style.setProperty('--plate-left', offset === 0 ? '50%' : offset < 0 ? 'calc(50% - 64vw)' : 'calc(50% + 64vw)');
     plate.style.setProperty('--plate-scale', isActive ? '1' : '.68');
     plate.style.setProperty('--plate-opacity', isActive ? '1' : '.84');
+    plate.style.setProperty('--visible-opacity', isActive ? '1' : '.84');
+    plate.style.setProperty('--visible-scale', isActive ? '1' : '.68');
+    plate.style.setProperty('--detail-exit-y', '0px');
     plate.style.setProperty('--plate-z', isActive ? '4' : '2');
     plate.classList.toggle('is-active', isActive);
     plate.setAttribute('aria-hidden', String(!isActive));
@@ -37,6 +40,7 @@ function renderCarousel() {
 }
 
 function moveCarousel(direction) {
+  if (detailState !== 'HOME' || activePage !== 'home') return;
   activePlate = (activePlate + direction + plateElements.length) % plateElements.length;
   renderCarousel();
 }
@@ -44,7 +48,7 @@ function moveCarousel(direction) {
 root.querySelector('#carousel-prev').addEventListener('click', () => moveCarousel(-1));
 root.querySelector('#carousel-next').addEventListener('click', () => moveCarousel(1));
 function goToPage(id) {
-  if (activePage === 'detail') return;
+  if (detailState !== 'HOME' || activePage === 'detail') return;
   const enteringMenu = id === '#menu-page';
   const home = root.querySelector('#home-page');
   const menu = menuPage;
@@ -77,32 +81,55 @@ let activePage = 'home';
 root.querySelector('#scroll-next').addEventListener('click', () => goToPage('#menu-page'));
 root.querySelector('#scroll-home').addEventListener('click', () => goToPage('#home-page'));
 const detailImage = root.querySelector('#detail-image');
+const detailPhoto = root.querySelector('.detail-photo');
+const detailBack = root.querySelector('#close-recipe');
+const detailMenu = root.querySelector('#detail-menu');
 let detailProgress = 0;
+let detailState = 'HOME';
 let detailFrame = 0;
+let detailWatchdog = 0;
+let detailRequest = 0;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
-const easeDetail = (value) => 1 - Math.pow(1 - value, 3);
+const easeDetail = (value) => value * value * (3 - 2 * value);
 const detailPhotos = plateSlides.map(({ image }) => {
   const img = new Image();
+  const record = { ready: false, failed: false, promise: null };
   img.src = image;
-  return img.decode?.().catch(() => undefined) || Promise.resolve();
+  record.promise = (img.decode ? img.decode() : new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  })).then(() => { record.ready = true; return true; }).catch(() => { record.failed = true; return false; });
+  return record;
 });
 
 function setDetailProgress(value) {
   const p = clamp01(value);
   detailProgress = p;
-  detailPage.style.visibility = p > 0 || activePage === 'detail' ? 'visible' : 'hidden';
-  detailPage.style.zIndex = '11';
-  homePage.style.zIndex = '12';
-  homePage.style.transform = `translate3d(0,${(-100 * p).toFixed(3)}%,0)`;
-  homePage.style.clipPath = p > 0 ? 'polygon(0 0,100% 0,100% 99%,96% 99.2%,92% 98.9%,87% 99.4%,82% 99%,77% 99.3%,72% 99%,67% 99.5%,62% 99%,57% 99.3%,52% 98.9%,47% 99.4%,42% 99%,37% 99.5%,32% 99%,27% 99.3%,22% 98.9%,17% 99.4%,12% 99%,7% 99.3%,0 99%)' : 'none';
+  const detailVisible = p > 0 || detailState === 'DETAIL';
+  detailPage.style.visibility = detailVisible ? 'visible' : 'hidden';
+  detailPage.style.zIndex = detailVisible ? '1' : '0';
+  detailPage.style.pointerEvents = detailState === 'DETAIL' ? 'auto' : 'none';
+  homePage.style.pointerEvents = p < .5 ? 'auto' : 'none';
+  pageScroll.classList.toggle('is-detail-transition', p > 0);
   root.querySelector('.persistent-header').style.opacity = String(1 - clamp01(p * 2));
-  detailPage.style.setProperty('--detail-progress', p.toFixed(4));
-  detailPage.style.setProperty('--detail-image-y', `${((1 - p) * 52).toFixed(1)}px`);
-  detailPage.style.setProperty('--detail-image-scale', (1.06 - p * .06).toFixed(4));
-  const reveal = (start, end) => clamp01((p - start) / (end - start));
-  const caption = reveal(.26, .64);
-  const line1 = reveal(.32, .76);
-  const line2 = reveal(.42, .86);
+  root.querySelector('.persistent-header').style.pointerEvents = p > 0 ? 'none' : '';
+  const reveal = clamp01((p - .02) / .98);
+  const maskShift = (1 - reveal) * pageScroll.clientHeight * .75;
+  detailPhoto.style.transform = `translate3d(0,${maskShift.toFixed(2)}px,0)`;
+  detailImage.style.transform = `translate3d(0,${(-maskShift * .72 + (1 - p) * 52).toFixed(2)}px,0) scale(${(1.06 - p * .06).toFixed(4)})`;
+  root.querySelectorAll('.plate-slide').forEach((slide) => {
+    const active = slide.classList.contains('is-active');
+    const local = active ? clamp01((p - .42) / .3) : clamp01(p / .35);
+    slide.style.setProperty('--visible-opacity', String((active ? 1 : .84) * (1 - local)));
+    slide.style.setProperty('--detail-exit-y', `${(active ? -40 : -8) * clamp01(p / .8)}px`);
+    slide.style.setProperty('--visible-scale', String((active ? 1 : .68) * (active ? 1 + .035 * clamp01(p / .65) : 1)));
+  });
+  root.querySelector('.home-footer').style.setProperty('--detail-ui-opacity', String(1 - clamp01(p / .35)));
+  root.querySelector('.home-feature-entry').style.setProperty('--detail-ui-opacity', String(1 - clamp01(p / .35)));
+  const phase = (start, end) => clamp01((p - start) / (end - start));
+  const caption = phase(.55, .88);
+  const line1 = phase(.4, .78);
+  const line2 = phase(.48, .86);
   detailPage.style.setProperty('--detail-caption-opacity', caption.toFixed(3));
   detailPage.style.setProperty('--detail-caption-offset', `${((1 - caption) * 12).toFixed(1)}px`);
   detailPage.style.setProperty('--detail-title-opacity', line1.toFixed(3));
@@ -111,7 +138,11 @@ function setDetailProgress(value) {
   detailPage.style.setProperty('--detail-title-second-opacity', line2.toFixed(3));
   detailPage.style.setProperty('--detail-title-second-offset', `${((1 - line2) * 20).toFixed(1)}px`);
   detailPage.style.setProperty('--detail-title-second-clip', `${((1 - line2) * 100).toFixed(1)}%`);
-  detailPage.setAttribute('aria-hidden', String(p < 1));
+  detailPage.style.setProperty('--detail-controls-opacity', phase(.72, .96).toFixed(3));
+  detailPage.setAttribute('aria-hidden', String(p === 0));
+  detailBack.style.pointerEvents = p > .72 ? 'auto' : 'none';
+  detailMenu.style.pointerEvents = p > .72 ? 'auto' : 'none';
+  root.querySelector('.detail-scroll-hint').style.pointerEvents = p === 1 ? 'auto' : 'none';
 }
 
 function prepareRecipe() {
@@ -127,89 +158,101 @@ function prepareRecipe() {
   detailPage.scrollTop = 0;
 }
 
+function settleDetail(target, onDone) {
+  cancelAnimationFrame(detailFrame);
+  window.clearTimeout(detailWatchdog);
+  detailFrame = 0;
+  detailState = target ? 'DETAIL' : 'HOME';
+  activePage = target ? 'detail' : 'home';
+  setDetailProgress(target);
+  onDone?.();
+}
+
+function recoverDetail() {
+  settleDetail(detailProgress >= .5 ? 1 : 0);
+}
+
 function animateDetail(target, onDone) {
   cancelAnimationFrame(detailFrame);
+  window.clearTimeout(detailWatchdog);
+  detailState = target ? 'ENTERING' : 'LEAVING';
   const from = detailProgress;
   const start = performance.now();
-  const duration = Math.max(280, 1100 * Math.abs(target - from));
+  const duration = Math.max(220, 1050 * Math.abs(target - from));
+  detailWatchdog = window.setTimeout(recoverDetail, duration + 650);
   const tick = (now) => {
     const t = clamp01((now - start) / duration);
     setDetailProgress(from + (target - from) * easeDetail(t));
     if (t < 1) detailFrame = requestAnimationFrame(tick);
-    else { activePage = target === 1 ? 'detail' : 'home'; setDetailProgress(target); onDone?.(); }
+    else settleDetail(target, onDone);
   };
   detailFrame = requestAnimationFrame(tick);
 }
 
 async function openRecipe() {
-  if (activePage !== 'home' || detailProgress > 0 || pageScroll.dataset.transitioning === 'true') return;
+  if (activePage === 'menu' || pageScroll.dataset.transitioning === 'true') return;
+  if (detailState === 'DETAIL') return;
+  if (detailState === 'LEAVING' || detailState === 'ENTERING') { animateDetail(1); return; }
+  const request = ++detailRequest;
+  const index = activePlate;
+  if (!(await detailPhotos[index].promise) || request !== detailRequest || activePlate !== index || detailState !== 'HOME') return;
   prepareRecipe();
-  await detailPhotos[activePlate];
   animateDetail(1);
 }
-function closeRecipe(onDone) { if (activePage === 'detail') animateDetail(0, onDone); }
+function closeRecipe(onDone) {
+  ++detailRequest;
+  if (detailState === 'HOME') return;
+  animateDetail(0, onDone);
+}
 root.querySelector('#open-recipe').addEventListener('click', openRecipe);
 root.querySelector('#close-recipe').addEventListener('click', () => closeRecipe());
 root.querySelector('#detail-menu').addEventListener('click', () => closeRecipe(() => goToPage('#menu-page')));
 let pageDrag;
 pageScroll.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-stage,.carousel-controls,.scroll-cue')) return;
-  pageDrag = { y: event.clientY };
+  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue')) return;
+  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, mode: null, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
 });
 pageScroll.addEventListener('pointermove', (event) => {
-  if (!pageDrag || (activePage !== 'home' && activePage !== 'detail')) return;
-  const delta = event.clientY - pageDrag.y;
-  if (activePage === 'home' && delta < -10) {
-    if (detailProgress === 0) prepareRecipe();
-    cancelAnimationFrame(detailFrame);
-    setDetailProgress(-delta / (pageScroll.clientHeight * .83));
-  } else if (activePage === 'detail' && delta > 10 && detailPage.scrollTop === 0) {
-    cancelAnimationFrame(detailFrame);
-    setDetailProgress(1 - delta / (pageScroll.clientHeight * .83));
+  if (!pageDrag || event.pointerId !== pageDrag.id || activePage === 'menu') return;
+  const dx = event.clientX - pageDrag.x;
+  const dy = event.clientY - pageDrag.y;
+  if (!pageDrag.mode && Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+    if (pageDrag.carousel && Math.abs(dx) > Math.abs(dy) * 1.2 && detailState === 'HOME') pageDrag.mode = 'horizontal';
+    else if (Math.abs(dy) > Math.abs(dx) * 1.2 && (detailState !== 'HOME' || dy < 0) && (detailState !== 'DETAIL' || (dy > 0 && detailPage.scrollTop === 0))) {
+      if (detailState === 'HOME' && !detailPhotos[activePlate].ready) return;
+      if (detailState === 'HOME') prepareRecipe();
+      cancelAnimationFrame(detailFrame);
+      window.clearTimeout(detailWatchdog);
+      pageDrag.mode = 'vertical';
+      pageDrag.y = event.clientY;
+      pageDrag.startProgress = detailProgress;
+      detailState = dy < 0 ? 'ENTERING' : 'LEAVING';
+    } else return;
+  }
+  if (pageDrag.mode === 'vertical') {
+    event.preventDefault();
+    setDetailProgress(pageDrag.startProgress - (event.clientY - pageDrag.y) / (pageScroll.clientHeight * .82));
   }
 });
 pageScroll.addEventListener('pointerup', (event) => {
-  if (!pageDrag) return;
-  const delta = event.clientY - pageDrag.y;
+  if (!pageDrag || event.pointerId !== pageDrag.id) return;
+  const drag = pageDrag;
   pageDrag = undefined;
-  if (detailProgress > 0 && activePage === 'home') animateDetail(detailProgress > .18 || delta < -55 ? 1 : 0);
-  else if (activePage === 'detail' && detailProgress < 1) animateDetail(detailProgress < .82 || delta > 55 ? 0 : 1);
-  else if (delta > 55 && activePage === 'menu') goToPage('#home-page');
+  if (drag.mode === 'vertical') animateDetail(detailProgress >= .5 ? 1 : 0);
+  else if (drag.mode === 'horizontal' && Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
+  else if (activePage === 'menu' && event.clientY - drag.y > 55) goToPage('#home-page');
 });
 pageScroll.addEventListener('pointercancel', () => {
+  if (!pageDrag) return;
   pageDrag = undefined;
-  if (activePage === 'home' && detailProgress > 0) animateDetail(0);
-  if (activePage === 'detail' && detailProgress < 1) animateDetail(1);
+  if (detailState === 'ENTERING' || detailState === 'LEAVING') animateDetail(detailProgress >= .5 ? 1 : 0);
 });
-
-let pointerOrigin;
-carouselStage.addEventListener('pointerdown', (event) => {
-  pointerOrigin = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  carouselStage.setPointerCapture(event.pointerId);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (detailState === 'ENTERING' || detailState === 'LEAVING')) recoverDetail();
 });
-carouselStage.addEventListener('pointermove', (event) => {
-  if (!pointerOrigin || event.pointerId !== pointerOrigin.id || activePage !== 'home') return;
-  const deltaX = event.clientX - pointerOrigin.x;
-  const deltaY = event.clientY - pointerOrigin.y;
-  if (deltaY < -10 && Math.abs(deltaY) > Math.abs(deltaX)) {
-    if (detailProgress === 0) prepareRecipe();
-    cancelAnimationFrame(detailFrame);
-    setDetailProgress(-deltaY / (pageScroll.clientHeight * .83));
-  }
-});
-carouselStage.addEventListener('pointerup', (event) => {
-  if (!pointerOrigin || event.pointerId !== pointerOrigin.id) return;
-  const deltaX = event.clientX - pointerOrigin.x;
-  const deltaY = event.clientY - pointerOrigin.y;
-  pointerOrigin = undefined;
-  if (detailProgress > 0) animateDetail(detailProgress > .18 || deltaY < -55 ? 1 : 0);
-  else if (Math.abs(deltaX) > 42 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) moveCarousel(deltaX < 0 ? 1 : -1);
-});
-carouselStage.addEventListener('pointercancel', () => {
-  pointerOrigin = undefined;
-  if (activePage === 'home' && detailProgress > 0) animateDetail(0);
-});
+window.addEventListener('resize', () => setDetailProgress(detailProgress), { passive: true });
 renderCarousel();
+setDetailProgress(0);
 root.querySelectorAll('.postcard').forEach((card) => {
   const toggle = card.querySelector('.postcard-toggle');
   const flip = () => {

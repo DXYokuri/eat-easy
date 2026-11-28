@@ -139,7 +139,7 @@ export function MenuPage({ menuItems, bottomNavigation }) {
 }
 
 export function App({ menuItems, bottomNavigation, plates }) {
-  return `<div class="app-shell">
+  return `
     <header class="persistent-header">
       ${statusBar()}
       <div class="persistent-masthead">
@@ -151,6 +151,5 @@ export function App({ menuItems, bottomNavigation, plates }) {
       ${HomeCarousel({ plates })}
       ${MenuPage({ menuItems, bottomNavigation })}
       ${RecipeDetail()}
-    </div>
-  </div>`;
+    </div>`;
 }
