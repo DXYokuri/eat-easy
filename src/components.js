@@ -20,7 +20,7 @@ export function Icon({ name, className = '' }) {
 }
 
 export function ImageAsset({ src, alt, className = '', eager = false }) {
-  return `<img class="${className}" src="${src}" alt="${alt}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${eager ? 'sync' : 'async'}" />`;
+  return `<img class="${className}" src="${src}" alt="${alt}" draggable="false" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${eager ? 'sync' : 'async'}" />`;
 }
 
 export function FunctionMenuItem({ item, index }) {
@@ -63,6 +63,7 @@ export function PlateSlide({ plate, index }) {
       <div class="postcard-copy"><span class="recipe-index">RECIPE ${String(index + 1).padStart(2,'0')}　—</span><h2>${plate.title}</h2><p>${plate.subtitle || 'FRESH GREENS　/　SEASONAL　/　OLIVE OIL'}</p></div>
       <div class="ingredient-drawer" aria-hidden="true"><h3>INGREDIENTS　—</h3><div class="ingredient-list">${ingredients}</div></div>
       <button class="postcard-toggle" type="button" aria-label="Show ingredients" aria-expanded="false">点击便签展示</button>
+      <button class="postcard-delete" type="button" aria-label="Delete saved recipe" title="Delete">×</button>
     </div>
   </article>`;
 }
@@ -81,7 +82,7 @@ export function HomeCarousel({ plates }) {
       </header>
       <div class="home-header-spacer" aria-hidden="true"></div>
       <section class="home-feature-entry" aria-label="Open the feature menu">
-        <p class="home-kicker">RECIPE <span>·</span> COOK <span>·</span> LIVE</p>
+        <p class="home-kicker">YOUR COLLECTION</p>
         <button class="scroll-cue scroll-cue-up" id="scroll-next" type="button" aria-label="Open feature menu">${Icon({ name: 'up' })}${Icon({ name: 'up' })}</button>
       </section>
       <div class="carousel-stage" aria-label="Featured recipes">
@@ -94,7 +95,7 @@ export function HomeCarousel({ plates }) {
         <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
         </div>
-        <button class="detail-entry" id="open-recipe" type="button" aria-label="Pull up to open recipe detail">${Icon({ name: 'up' })}${Icon({ name: 'up' })}</button>
+        <button class="detail-entry" id="open-recipe" type="button" aria-label="Open recipe detail">${Icon({ name: 'down' })}${Icon({ name: 'down' })}</button>
       </footer>
     </div>
   </section>`;
@@ -104,7 +105,7 @@ export function RecipeDetail() {
   return `<section class="page-section recipe-detail" id="recipe-detail" aria-label="Recipe detail" aria-hidden="true">
     <svg class="detail-clip-defs" width="0" height="0" aria-hidden="true"><defs><clipPath id="detail-torn-clip" clipPathUnits="objectBoundingBox"><path d="M0 .66 L.018 .656 .036 .651 .058 .648 .078 .642 .098 .636 .121 .624 .143 .618 .164 .604 .185 .594 .207 .581 .228 .573 .247 .557 .269 .548 .291 .532 .315 .522 .339 .511 .361 .504 .384 .491 .407 .484 .431 .475 .455 .469 .479 .459 .502 .455 .526 .448 .549 .446 .572 .438 .596 .434 .618 .425 .638 .416 .657 .407 .675 .415 .694 .411 .711 .402 .731 .393 .749 .386 .767 .375 .785 .367 .804 .358 .825 .352 .845 .348 .867 .341 .889 .336 .912 .332 .934 .328 .955 .325 .977 .322 1 .32 L1 1 H0 Z"/></clipPath></defs></svg>
     <div class="detail-hero">
-      <div class="detail-photo"><img id="detail-image" alt="" decoding="sync" /></div>
+      <div class="detail-photo"><img id="detail-image" alt="" draggable="false" decoding="sync" /></div>
       <div class="detail-receipt-slot">
         <div class="detail-receipt" id="recipe-method">
           <p class="method-kicker">THE RECIPE</p><h2 id="method-title"></h2>

@@ -4,6 +4,10 @@ import { createFilmCarousel } from './film-carousel.js';
 
 const root = document.querySelector('#app');
 root.innerHTML = App({ menuItems, bottomNavigation, plates: plateSlides });
+// Suppress native browser drag ghosts even if an image is added dynamically.
+root.addEventListener('dragstart', (event) => {
+  if (event.target instanceof HTMLImageElement || event.target.closest?.('.page-scroll')) event.preventDefault();
+});
 const pageScroll = root.querySelector('#page-scroll');
 history.scrollRestoration = 'manual';
 
@@ -13,7 +17,9 @@ const currentNumber = root.querySelector('#carousel-current');
 const menuPage = root.querySelector('#menu-page');
 const homePage = root.querySelector('#home-page');
 const detailPage = root.querySelector('#recipe-detail');
+const detailMenu = root.querySelector('#detail-menu');
 let activePlate = 0;
+const deletedPlates = new Set();
 
 plateSlides.forEach(({ image }) => {
   const preload = new Image();
@@ -22,6 +28,14 @@ plateSlides.forEach(({ image }) => {
 
 function renderCarousel() {
   plateElements.forEach((plate, index) => {
+    if (deletedPlates.has(index)) {
+      plate.style.visibility = 'hidden';
+      plate.style.pointerEvents = 'none';
+      plate.setAttribute('aria-hidden', 'true');
+      return;
+    }
+    plate.style.visibility = 'visible';
+    plate.style.pointerEvents = '';
     let offset = (index - activePlate + plateElements.length) % plateElements.length;
     if (offset === plateElements.length - 1) offset = -1;
     const isActive = offset === 0;
@@ -41,8 +55,33 @@ function renderCarousel() {
 
 function moveCarousel(direction) {
   if (detailState !== 'HOME' || activePage !== 'home') return;
-  activePlate = (activePlate + direction + plateElements.length) % plateElements.length;
+  const next = nextAvailablePlate(activePlate, direction);
+  if (next === null) return;
+  activePlate = next;
   renderCarousel();
+}
+
+function nextAvailablePlate(from, direction) {
+  for (let step = 1; step <= plateElements.length; step += 1) {
+    const index = (from + direction * step + plateElements.length * 2) % plateElements.length;
+    if (!deletedPlates.has(index)) return index;
+  }
+  return null;
+}
+
+function removeSavedPlate(slide, card, index) {
+  if (card.dataset.deleting === 'true') return;
+  card.dataset.deleting = 'true';
+  delete card.dataset.longPressed;
+  card.classList.remove('is-shaking', 'is-delete-mode');
+  card.classList.add('is-removing');
+  window.setTimeout(() => {
+    deletedPlates.add(index);
+    delete card.dataset.deleting;
+    const next = nextAvailablePlate(index, 1);
+    if (next !== null) activePlate = next;
+    renderCarousel();
+  }, 200);
 }
 
 root.querySelector('#carousel-prev').addEventListener('click', () => moveCarousel(-1));
@@ -84,8 +123,31 @@ const detailImage = root.querySelector('#detail-image');
 const detailPhoto = root.querySelector('.detail-photo');
 const receipt = root.querySelector('.detail-receipt');
 const receiptTrack = root.querySelector('.detail-receipt-track');
+const tornEdgePoints = [[0,66],[1.8,65.6],[3.6,65.1],[5.8,64.8],[7.8,64.2],[9.8,63.6],[12.1,62.4],[14.3,61.8],[16.4,60.4],[18.5,59.4],[20.7,58.1],[22.8,57.3],[24.7,55.7],[26.9,54.8],[29.1,53.2],[31.5,52.2],[33.9,51.1],[36.1,50.4],[38.4,49.1],[40.7,48.4],[43.1,47.5],[45.5,46.9],[47.9,45.9],[50.2,45.5],[52.6,44.8],[54.9,44.6],[57.2,43.8],[59.6,43.4],[61.8,42.5],[63.8,41.6],[65.7,40.7],[67.5,41.5],[69.4,41.1],[71.1,40.2],[73.1,39.3],[74.9,38.6],[76.7,37.5],[78.5,36.7],[80.4,35.8],[82.5,35.2],[84.5,34.8],[86.7,34.1],[88.9,33.6],[91.2,33.2],[93.4,32.8],[95.5,32.5],[97.7,32.2],[100,32]];
+let photoOverscan = 0;
+function updatePhotoOverscan() {
+  const heroHeight = detailPage.clientHeight || window.innerHeight;
+  photoOverscan = heroHeight * .34;
+  detailPhoto.style.height = `${heroHeight + photoOverscan}px`;
+  detailPhoto.style.setProperty('--photo-overscan', `${photoOverscan}px`);
+  detailPhoto.style.setProperty('--photo-base-overhang', `${heroHeight * .12}px`);
+  const points = tornEdgePoints.map(([x, y]) => `${x}% ${(heroHeight * y / 100).toFixed(2)}px`);
+  points.push(`100% ${(heroHeight + photoOverscan).toFixed(2)}px`, `0 ${(heroHeight + photoOverscan).toFixed(2)}px`);
+  detailPhoto.style.clipPath = `polygon(${points.join(',')})`;
+}
+function moveDetailPhoto(maskShift = 0, scroll = 0) {
+  const heroHeight = detailPage.clientHeight || window.innerHeight;
+  const photoShift = Math.min(scroll * .32, heroHeight * .34);
+  const fastReceiptReturn = detailState === 'LEAVING' && hasPulledReceipt();
+  const layerY = fastReceiptReturn
+    ? detailExitTravel(detailProgress, heroHeight) - photoShift
+    : maskShift - photoShift;
+  detailPhoto.style.transform = `translate3d(0,${layerY.toFixed(2)}px,0)`;
+}
 const detailBack = root.querySelector('#close-recipe');
-const detailMenu = root.querySelector('#detail-menu');
+// Keep the back control outside the page stacking context so the fixed masthead,
+// clipped photography, and the home carousel can never sit above its hit area.
+root.append(detailBack);
 let detailProgress = 0;
 let detailState = 'HOME';
 let detailFrame = 0;
@@ -93,6 +155,20 @@ let detailWatchdog = 0;
 let detailRequest = 0;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const easeDetail = (value) => value * value * (3 - 2 * value);
+function detailExitTravel(progress, heroHeight) {
+  const exitPhase = clamp01((1 - progress) / .64);
+  return heroHeight * 1.5 * (1 - Math.pow(1 - exitPhase, 3));
+}
+function hasPulledReceipt() {
+  const heroHeight = detailPage.clientHeight || window.innerHeight;
+  return detailPage.scrollTop > heroHeight * .05263;
+}
+function setReceiptOffset(scroll, progress = detailProgress) {
+  const heroHeight = detailPage.clientHeight || window.innerHeight;
+  const receiptTravel = Math.min(scroll, heroHeight * .95);
+  const exitDrop = detailState === 'LEAVING' && hasPulledReceipt() ? detailExitTravel(progress, heroHeight) : 0;
+  receipt.style.setProperty('--receipt-y', `${-receiptTravel + exitDrop}px`);
+}
 const receiptStepTitles = {
   'egg-roasted-salad': ['Wash & dry', 'Cook the egg', 'Plate & finish'],
   'garden-vegetable-salad': ['Rinse the greens', 'Slice the produce', 'Layer & finish'],
@@ -117,12 +193,13 @@ function setDetailProgress(value) {
   detailPage.style.zIndex = detailVisible ? '1' : '0';
   detailPage.style.pointerEvents = detailState === 'DETAIL' ? 'auto' : 'none';
   homePage.style.pointerEvents = p < .5 ? 'auto' : 'none';
+  setReceiptOffset(detailPage.scrollTop, p);
   pageScroll.classList.toggle('is-detail-transition', p > 0);
   root.querySelector('.persistent-header').style.opacity = String(1 - clamp01(p * 2));
   root.querySelector('.persistent-header').style.pointerEvents = p > 0 ? 'none' : '';
   const reveal = clamp01((p - .02) / .98);
   const maskShift = (1 - reveal) * pageScroll.clientHeight * .75;
-  detailPhoto.style.transform = `translate3d(0,${maskShift.toFixed(2)}px,0)`;
+  moveDetailPhoto(maskShift, detailPage.scrollTop);
   paintDetailImages(maskShift, p);
   root.querySelectorAll('.plate-slide').forEach((slide) => {
     const active = slide.classList.contains('is-active');
@@ -147,29 +224,45 @@ function setDetailProgress(value) {
   detailPage.style.setProperty('--detail-title-second-clip', `${((1 - line2) * 100).toFixed(1)}%`);
   detailPage.style.setProperty('--detail-controls-opacity', phase(.72, .96).toFixed(3));
   detailPage.setAttribute('aria-hidden', String(p === 0));
-  detailBack.style.pointerEvents = p > .72 ? 'auto' : 'none';
+  detailBack.style.opacity = phase(.72, .96).toFixed(3);
+  detailBack.style.pointerEvents = detailState === 'DETAIL' ? 'auto' : 'none';
   detailMenu.style.pointerEvents = p > .72 ? 'auto' : 'none';
   root.querySelector('.detail-scroll-hint').style.pointerEvents = p === 1 ? 'auto' : 'none';
 }
 
 function paintDetailImages(maskShift, progress) {
-  const scroll = progress === 1 ? detailPage.scrollTop : 0;
-  const y = -maskShift * .72 + (1 - progress) * 52 - Math.min(scroll * .08, 42);
-  const scale = 1.06 - progress * .06 + Math.min(scroll / (detailPage.clientHeight * 10), .08);
+  const scroll = progress === 1 || detailState === 'LEAVING' ? detailPage.scrollTop : 0;
+  // Keep the original subtle image-to-mask parallax during the page transition;
+  // detail scrolling moves the complete clipped photo layer as one composition.
+  const fastReceiptReturn = detailState === 'LEAVING' && hasPulledReceipt();
+  const y = fastReceiptReturn ? 0 : -maskShift * .72 + (1 - progress) * 52;
+  const scale = fastReceiptReturn ? 1 : 1.06 - progress * .06;
   const transform = `translate3d(0,${y.toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
   detailImage.style.transform = transform;
 }
 
 function updateReceiptHeight() {
   receiptTrack.style.setProperty('--receipt-height', `${receipt.offsetHeight}px`);
+  // The track must be long enough for the naturally sized ticket to travel
+  // from below the viewport until its final lines have passed through view.
+  receiptTrack.style.setProperty('--receipt-travel', `${Math.max(120, receipt.offsetHeight + detailPage.clientHeight * .05)}px`);
 }
 
 function updateReceiptScroll() {
   const scroll = detailPage.scrollTop;
-  receipt.style.setProperty('--receipt-y', `${-scroll}px`);
-  detailPage.style.setProperty('--receipt-copy-opacity', String(1 - clamp01(scroll / (detailPage.clientHeight * .36))));
+  const heroHeight = detailPage.clientHeight || window.innerHeight;
+  const linkedTravel = Math.min(scroll * .32, heroHeight * .34);
+  // Stop the paper near the top of the viewport instead of pulling it
+  // completely out of view. The photo continues its slower parallax behind it.
+  setReceiptOffset(scroll);
+  const copyProgress = clamp01(scroll / (heroHeight * .72));
+  detailPage.style.setProperty('--receipt-copy-opacity', String(1 - copyProgress));
+  detailPage.style.setProperty('--receipt-copy-y', `${-linkedTravel}px`);
   detailPage.style.setProperty('--receipt-hint-opacity', String(1 - clamp01(scroll / 110)));
-  if (detailState === 'DETAIL') paintDetailImages(0, 1);
+  if (detailState === 'DETAIL') {
+    moveDetailPhoto(0, scroll);
+    paintDetailImages(0, 1);
+  }
 }
 detailPage.addEventListener('scroll', updateReceiptScroll, { passive: true });
 root.querySelector('.detail-scroll-hint').addEventListener('click', (event) => {
@@ -250,25 +343,35 @@ async function openRecipe() {
 }
 function closeRecipe(onDone) {
   ++detailRequest;
-  if (detailState === 'HOME') return;
-  if (detailPage.scrollTop) { detailPage.scrollTop = 0; updateReceiptScroll(); }
-  animateDetail(0, onDone);
+  if (detailState === 'HOME' || detailState === 'LEAVING') return;
+  animateDetail(0, () => {
+    detailPage.scrollTop = 0;
+    updateReceiptScroll();
+    onDone?.();
+  });
 }
 root.querySelector('#open-recipe').addEventListener('click', openRecipe);
-root.querySelector('#close-recipe').addEventListener('click', () => closeRecipe());
-root.querySelector('#detail-menu').addEventListener('click', () => closeRecipe(() => goToPage('#menu-page')));
+detailBack.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); closeRecipe(); });
+detailMenu.addEventListener('click', () => closeRecipe(() => goToPage('#menu-page')));
 let pageDrag;
+const dragThreshold = 6;
 pageScroll.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue')) return;
-  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
+  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, captured: false, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
 });
 pageScroll.addEventListener('pointermove', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id || activePage === 'menu') return;
   const dx = event.clientX - pageDrag.x;
   const dy = event.clientY - pageDrag.y;
-  if (!pageDrag.mode && Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+  if (!pageDrag.mode && Math.max(Math.abs(dx), Math.abs(dy)) >= dragThreshold) {
     if (pageDrag.carousel && Math.abs(dx) > Math.abs(dy) * 1.2 && detailState === 'HOME') pageDrag.mode = 'horizontal';
-    else if (Math.abs(dy) > Math.abs(dx) * 1.2 && (detailState !== 'HOME' || dy < 0) && (detailState !== 'DETAIL' || (dy > 0 && detailPage.scrollTop === 0))) {
+    else if (Math.abs(dy) > Math.abs(dx) * 1.2 && detailState === 'DETAIL') {
+      pageDrag.mode = 'receipt';
+      pageDrag.y = event.clientY;
+      pageDrag.startScroll = detailPage.scrollTop;
+      pageDrag.startProgress = detailProgress;
+    }
+    else if (Math.abs(dy) > Math.abs(dx) * 1.2 && (detailState !== 'HOME' || dy < 0)) {
       if (detailState === 'HOME' && !detailPhotos[activePlate].ready) return;
       if (detailState === 'HOME') prepareRecipe();
       cancelAnimationFrame(detailFrame);
@@ -278,10 +381,23 @@ pageScroll.addEventListener('pointermove', (event) => {
       pageDrag.startProgress = detailProgress;
       detailState = dy < 0 ? 'ENTERING' : 'LEAVING';
     } else return;
+    if (pageDrag.mode && !pageDrag.captured) {
+      try { pageScroll.setPointerCapture(event.pointerId); pageDrag.captured = true; } catch {}
+    }
   }
   if (pageDrag.mode === 'vertical') {
     event.preventDefault();
     setDetailProgress(pageDrag.startProgress - (event.clientY - pageDrag.y) / (pageScroll.clientHeight * .82));
+  } else if (pageDrag.mode === 'receipt') {
+    event.preventDefault();
+    const delta = pageDrag.y - event.clientY;
+    if (delta < 0 && pageDrag.startScroll <= 2) {
+      detailState = 'LEAVING';
+      setDetailProgress(Math.max(0, pageDrag.startProgress + delta / (pageScroll.clientHeight * .82)));
+    } else {
+      detailPage.scrollTop = Math.max(0, pageDrag.startScroll + delta);
+      updateReceiptScroll();
+    }
   }
 });
 pageScroll.addEventListener('pointerup', (event) => {
@@ -296,22 +412,40 @@ pageScroll.addEventListener('pointerup', (event) => {
       : detailProgress > .82 && !quickSwipe;
     animateDetail(shouldOpen ? 1 : 0);
   }
+  else if (drag.mode === 'receipt' && detailState === 'LEAVING') animateDetail(detailProgress <= .82 ? 0 : 1);
+  else if (drag.mode === 'receipt') {
+    const delta = drag.startY - event.clientY;
+    const elapsed = Math.max(1, performance.now() - drag.startedAt);
+    const flick = Math.abs(delta) >= 28 && elapsed < 650 && Math.abs(delta) / elapsed > .12;
+    if (delta > 0 && flick) detailPage.scrollTo({ top: detailPage.scrollHeight, behavior: 'smooth' });
+    else if (delta < 0 && (flick || detailPage.scrollTop < 36)) detailPage.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   else if (drag.mode === 'horizontal' && Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
   else if (activePage === 'menu' && event.clientY - drag.y > 55) goToPage('#home-page');
 });
-pageScroll.addEventListener('pointercancel', () => {
+const cancelPageDrag = (event) => {
+  if (event && pageDrag && event.pointerId !== pageDrag.id) return;
   if (!pageDrag) return;
+  const mode = pageDrag.mode;
   pageDrag = undefined;
-  if (detailState === 'ENTERING' || detailState === 'LEAVING') animateDetail(detailState === 'ENTERING' ? detailProgress >= .18 ? 1 : 0 : detailProgress > .82 ? 1 : 0);
-});
+  if (mode === 'vertical' || mode === 'receipt' && detailState === 'LEAVING') animateDetail(detailProgress >= .5 ? 1 : 0);
+  else if (mode === 'receipt') { detailPage.scrollTo({ top: detailPage.scrollTop, behavior: 'smooth' }); updateReceiptScroll(); }
+};
+pageScroll.addEventListener('pointercancel', cancelPageDrag);
+pageScroll.addEventListener('lostpointercapture', cancelPageDrag);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (detailState === 'ENTERING' || detailState === 'LEAVING')) recoverDetail();
 });
-window.addEventListener('resize', () => { setDetailProgress(detailProgress); updateReceiptHeight(); updateReceiptScroll(); }, { passive: true });
+window.addEventListener('resize', () => { updatePhotoOverscan(); setDetailProgress(detailProgress); updateReceiptHeight(); updateReceiptScroll(); }, { passive: true });
 renderCarousel();
+updatePhotoOverscan();
 setDetailProgress(0);
 root.querySelectorAll('.postcard').forEach((card) => {
   const toggle = card.querySelector('.postcard-toggle');
+  const deleteButton = card.querySelector('.postcard-delete');
+  const slide = card.closest('.plate-slide');
+  const plateIndex = Number(slide.dataset.plateIndex);
+  let pressTimer = 0;
   const flip = () => {
     const expanded = card.dataset.expanded === 'true';
     card.dataset.expanded = String(!expanded);
@@ -319,7 +453,39 @@ root.querySelectorAll('.postcard').forEach((card) => {
     toggle.setAttribute('aria-label', expanded ? 'Show ingredients' : 'Hide ingredients');
     toggle.setAttribute('aria-expanded', String(!expanded));
   };
-  toggle.addEventListener('click', (event) => { event.stopPropagation(); flip(); });
+  card.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.target.closest('.postcard-delete')) return;
+    window.clearTimeout(pressTimer);
+    delete card.dataset.longPressed;
+    pressTimer = window.setTimeout(() => {
+      card.dataset.longPressed = 'true';
+      card.classList.add('is-shaking', 'is-delete-mode');
+    }, 520);
+  });
+  card.addEventListener('contextmenu', (event) => event.preventDefault());
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => card.addEventListener(type, () => window.clearTimeout(pressTimer)));
+  card.addEventListener('click', (event) => {
+    if (event.target.closest('.postcard-delete')) return;
+    if (card.dataset.longPressed === 'true') {
+      delete card.dataset.longPressed;
+      event.preventDefault();
+      return;
+    }
+    if (event.target.closest('button') && !event.target.closest('.postcard-toggle')) return;
+    flip();
+  });
+  deleteButton.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    removeSavedPlate(slide, card, plateIndex);
+  });
+});
+pageScroll.addEventListener('click', (event) => {
+  if (event.target.closest('.postcard')) return;
+  root.querySelectorAll('.postcard.is-delete-mode').forEach((card) => {
+    card.classList.remove('is-shaking', 'is-delete-mode');
+    delete card.dataset.longPressed;
+  });
 });
 
 const menuWindow = root.querySelector('.menu-window');
@@ -425,14 +591,14 @@ let mouseDrag;
 let didDrag = false;
 menuWindow.addEventListener('pointerdown', (event) => {
   if (event.pointerType !== 'mouse' || event.button !== 0) return;
-  mouseDrag = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: menuWindow.scrollTop, moved: false };
+  mouseDrag = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: menuWindow.scrollTop, moved: false, captured: false };
 });
 menuWindow.addEventListener('pointermove', (event) => {
   if (!mouseDrag || event.pointerId !== mouseDrag.pointerId) return;
   const delta = event.clientY - mouseDrag.startY;
-  if (Math.abs(delta) > 4 && !mouseDrag.moved) {
+  if (Math.abs(delta) >= dragThreshold && !mouseDrag.moved) {
     mouseDrag.moved = true;
-    menuWindow.setPointerCapture(event.pointerId);
+    try { menuWindow.setPointerCapture(event.pointerId); mouseDrag.captured = true; } catch {}
   }
   if (!mouseDrag.moved) return;
   event.preventDefault();
@@ -449,6 +615,7 @@ const finishMouseDrag = (event) => {
 };
 menuWindow.addEventListener('pointerup', finishMouseDrag);
 menuWindow.addEventListener('pointercancel', finishMouseDrag);
+menuWindow.addEventListener('lostpointercapture', finishMouseDrag);
 
 loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
