@@ -94,7 +94,7 @@ export function HomeCarousel({ plates }) {
         <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
         </div>
-        <button class="detail-entry" id="open-recipe" type="button" aria-label="Open recipe detail">${Icon({ name: 'up' })}</button>
+        <button class="detail-entry" id="open-recipe" type="button" aria-label="Pull up to open recipe detail">${Icon({ name: 'up' })}${Icon({ name: 'up' })}</button>
       </footer>
     </div>
   </section>`;

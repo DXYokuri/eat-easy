@@ -260,7 +260,7 @@ root.querySelector('#detail-menu').addEventListener('click', () => closeRecipe((
 let pageDrag;
 pageScroll.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue')) return;
-  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, mode: null, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
+  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
 });
 pageScroll.addEventListener('pointermove', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id || activePage === 'menu') return;
@@ -288,14 +288,21 @@ pageScroll.addEventListener('pointerup', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id) return;
   const drag = pageDrag;
   pageDrag = undefined;
-  if (drag.mode === 'vertical') animateDetail(detailProgress >= .5 ? 1 : 0);
+  if (drag.mode === 'vertical') {
+    const dragY = event.clientY - drag.startY;
+    const quickSwipe = performance.now() - drag.startedAt < 420 && Math.abs(dragY) > 38;
+    const shouldOpen = dragY < 0
+      ? detailProgress >= .18 || quickSwipe
+      : detailProgress > .82 && !quickSwipe;
+    animateDetail(shouldOpen ? 1 : 0);
+  }
   else if (drag.mode === 'horizontal' && Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
   else if (activePage === 'menu' && event.clientY - drag.y > 55) goToPage('#home-page');
 });
 pageScroll.addEventListener('pointercancel', () => {
   if (!pageDrag) return;
   pageDrag = undefined;
-  if (detailState === 'ENTERING' || detailState === 'LEAVING') animateDetail(detailProgress >= .5 ? 1 : 0);
+  if (detailState === 'ENTERING' || detailState === 'LEAVING') animateDetail(detailState === 'ENTERING' ? detailProgress >= .18 ? 1 : 0 : detailProgress > .82 ? 1 : 0);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (detailState === 'ENTERING' || detailState === 'LEAVING')) recoverDetail();

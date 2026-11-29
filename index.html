@@ -94,7 +94,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .receipt-step-number { padding-top: 3px; color: #777b4f; font: 600 12px/1 var(--sans); letter-spacing: .12em; }
 .receipt-step h3 { margin: 0 0 8px; font: 400 22px/1.16 var(--display); }
 .receipt-step p { margin: 0; font: 400 13px/1.65 var(--sans); overflow-wrap: break-word; }
-.detail-entry { grid-column: 3; justify-self: end; display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; color: #927d5d; background: transparent; cursor: pointer; }.detail-entry svg { width: 25px; height: 25px; }
+.detail-entry { position:absolute; left:50%; bottom:calc(100% - 20px); display:flex; flex-direction:column; align-items:center; justify-content:center; width:33.333%; height:54px; border:0; padding:0; color:#927d5d; background:transparent; cursor:pointer; transform:translateX(-50%); animation:arrow-float 1.8s ease-in-out infinite; }
+.detail-entry svg { width:60px; height:27px; flex:0 0 27px; stroke-width:1.35; pointer-events:none; }
+.detail-entry svg + svg { margin-top:-11px; }
 .page-scroll.is-detail .persistent-header { opacity: 0; pointer-events: none; }
 .home-canvas { position: relative; display: grid; grid-template-rows: max(78px, calc(env(safe-area-inset-top) + 68px)) clamp(104px, 14svh, 132px) minmax(0, 1fr) clamp(82px, 10svh, 96px); width: 100%; height: 100%; min-height: 100svh; min-height: 100dvh; padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); overflow: hidden; isolation: isolate; background: transparent; }
 .home-canvas > .status-bar { position: fixed; z-index: 50; inset: max(env(safe-area-inset-top), 10px) max(calc((100vw - 452px)/2 + 28px), 28px) auto; pointer-events:none; }
@@ -460,7 +462,7 @@ function HomeCarousel({ plates }) {
         <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
         </div>
-        <button class="detail-entry" id="open-recipe" type="button" aria-label="Open recipe detail">${Icon({ name: 'up' })}</button>
+        <button class="detail-entry" id="open-recipe" type="button" aria-label="Pull up to open recipe detail">${Icon({ name: 'up' })}${Icon({ name: 'up' })}</button>
       </footer>
     </div>
   </section>`;
@@ -938,7 +940,7 @@ root.querySelector('#detail-menu').addEventListener('click', () => closeRecipe((
 let pageDrag;
 pageScroll.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue')) return;
-  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, mode: null, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
+  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
 });
 pageScroll.addEventListener('pointermove', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id || activePage === 'menu') return;
@@ -966,14 +968,21 @@ pageScroll.addEventListener('pointerup', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id) return;
   const drag = pageDrag;
   pageDrag = undefined;
-  if (drag.mode === 'vertical') animateDetail(detailProgress >= .5 ? 1 : 0);
+  if (drag.mode === 'vertical') {
+    const dragY = event.clientY - drag.startY;
+    const quickSwipe = performance.now() - drag.startedAt < 420 && Math.abs(dragY) > 38;
+    const shouldOpen = dragY < 0
+      ? detailProgress >= .18 || quickSwipe
+      : detailProgress > .82 && !quickSwipe;
+    animateDetail(shouldOpen ? 1 : 0);
+  }
   else if (drag.mode === 'horizontal' && Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
   else if (activePage === 'menu' && event.clientY - drag.y > 55) goToPage('#home-page');
 });
 pageScroll.addEventListener('pointercancel', () => {
   if (!pageDrag) return;
   pageDrag = undefined;
-  if (detailState === 'ENTERING' || detailState === 'LEAVING') animateDetail(detailProgress >= .5 ? 1 : 0);
+  if (detailState === 'ENTERING' || detailState === 'LEAVING') animateDetail(detailState === 'ENTERING' ? detailProgress >= .18 ? 1 : 0 : detailProgress > .82 ? 1 : 0);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (detailState === 'ENTERING' || detailState === 'LEAVING')) recoverDetail();

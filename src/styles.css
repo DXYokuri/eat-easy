@@ -85,7 +85,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .receipt-step-number { padding-top: 3px; color: #777b4f; font: 600 12px/1 var(--sans); letter-spacing: .12em; }
 .receipt-step h3 { margin: 0 0 8px; font: 400 22px/1.16 var(--display); }
 .receipt-step p { margin: 0; font: 400 13px/1.65 var(--sans); overflow-wrap: break-word; }
-.detail-entry { grid-column: 3; justify-self: end; display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; color: #927d5d; background: transparent; cursor: pointer; }.detail-entry svg { width: 25px; height: 25px; }
+.detail-entry { position:absolute; left:50%; bottom:calc(100% - 20px); display:flex; flex-direction:column; align-items:center; justify-content:center; width:33.333%; height:54px; border:0; padding:0; color:#927d5d; background:transparent; cursor:pointer; transform:translateX(-50%); animation:arrow-float 1.8s ease-in-out infinite; }
+.detail-entry svg { width:60px; height:27px; flex:0 0 27px; stroke-width:1.35; pointer-events:none; }
+.detail-entry svg + svg { margin-top:-11px; }
 .page-scroll.is-detail .persistent-header { opacity: 0; pointer-events: none; }
 .home-canvas { position: relative; display: grid; grid-template-rows: max(78px, calc(env(safe-area-inset-top) + 68px)) clamp(104px, 14svh, 132px) minmax(0, 1fr) clamp(82px, 10svh, 96px); width: 100%; height: 100%; min-height: 100svh; min-height: 100dvh; padding-bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); overflow: hidden; isolation: isolate; background: transparent; }
 .home-canvas > .status-bar { position: fixed; z-index: 50; inset: max(env(safe-area-inset-top), 10px) max(calc((100vw - 452px)/2 + 28px), 28px) auto; pointer-events:none; }
