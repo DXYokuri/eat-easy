@@ -82,6 +82,8 @@ root.querySelector('#scroll-next').addEventListener('click', () => goToPage('#me
 root.querySelector('#scroll-home').addEventListener('click', () => goToPage('#home-page'));
 const detailImage = root.querySelector('#detail-image');
 const detailPhoto = root.querySelector('.detail-photo');
+const receipt = root.querySelector('.detail-receipt');
+const receiptTrack = root.querySelector('.detail-receipt-track');
 const detailBack = root.querySelector('#close-recipe');
 const detailMenu = root.querySelector('#detail-menu');
 let detailProgress = 0;
@@ -91,6 +93,11 @@ let detailWatchdog = 0;
 let detailRequest = 0;
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const easeDetail = (value) => value * value * (3 - 2 * value);
+const receiptStepTitles = {
+  'egg-roasted-salad': ['Wash & dry', 'Cook the egg', 'Plate & finish'],
+  'garden-vegetable-salad': ['Rinse the greens', 'Slice the produce', 'Layer & finish'],
+  'egg-greens-salad': ['Cook the asparagus', 'Prepare the egg', 'Plate & finish'],
+};
 const detailPhotos = plateSlides.map(({ image }) => {
   const img = new Image();
   const record = { ready: false, failed: false, promise: null };
@@ -116,7 +123,7 @@ function setDetailProgress(value) {
   const reveal = clamp01((p - .02) / .98);
   const maskShift = (1 - reveal) * pageScroll.clientHeight * .75;
   detailPhoto.style.transform = `translate3d(0,${maskShift.toFixed(2)}px,0)`;
-  detailImage.style.transform = `translate3d(0,${(-maskShift * .72 + (1 - p) * 52).toFixed(2)}px,0) scale(${(1.06 - p * .06).toFixed(4)})`;
+  paintDetailImages(maskShift, p);
   root.querySelectorAll('.plate-slide').forEach((slide) => {
     const active = slide.classList.contains('is-active');
     const local = active ? clamp01((p - .42) / .3) : clamp01(p / .35);
@@ -145,6 +152,31 @@ function setDetailProgress(value) {
   root.querySelector('.detail-scroll-hint').style.pointerEvents = p === 1 ? 'auto' : 'none';
 }
 
+function paintDetailImages(maskShift, progress) {
+  const scroll = progress === 1 ? detailPage.scrollTop : 0;
+  const y = -maskShift * .72 + (1 - progress) * 52 - Math.min(scroll * .08, 42);
+  const scale = 1.06 - progress * .06 + Math.min(scroll / (detailPage.clientHeight * 10), .08);
+  const transform = `translate3d(0,${y.toFixed(2)}px,0) scale(${scale.toFixed(4)})`;
+  detailImage.style.transform = transform;
+}
+
+function updateReceiptHeight() {
+  receiptTrack.style.setProperty('--receipt-height', `${receipt.offsetHeight}px`);
+}
+
+function updateReceiptScroll() {
+  const scroll = detailPage.scrollTop;
+  receipt.style.setProperty('--receipt-y', `${-scroll}px`);
+  detailPage.style.setProperty('--receipt-copy-opacity', String(1 - clamp01(scroll / (detailPage.clientHeight * .36))));
+  detailPage.style.setProperty('--receipt-hint-opacity', String(1 - clamp01(scroll / 110)));
+  if (detailState === 'DETAIL') paintDetailImages(0, 1);
+}
+detailPage.addEventListener('scroll', updateReceiptScroll, { passive: true });
+root.querySelector('.detail-scroll-hint').addEventListener('click', (event) => {
+  event.preventDefault();
+  detailPage.scrollBy({ top: detailPage.clientHeight * .55, behavior: 'smooth' });
+});
+
 function prepareRecipe() {
   const plate = plateSlides[activePlate];
   detailImage.src = plate.image;
@@ -154,8 +186,24 @@ function prepareRecipe() {
   root.querySelector('#detail-title').innerHTML = `<span>${words.slice(0, midpoint).join(' ')}</span><span>${words.slice(midpoint).join(' ')}</span>`;
   root.querySelector('#method-title').textContent = plate.title;
   root.querySelector('#detail-ingredients').replaceChildren(...plate.ingredients.map((name) => { const li = document.createElement('li'); li.textContent = name; return li; }));
-  root.querySelector('#detail-steps').replaceChildren(...plate.steps.map((step) => { const li = document.createElement('li'); li.textContent = step; return li; }));
+  root.querySelector('#detail-steps').replaceChildren(...plate.steps.map((step, index) => {
+    const article = document.createElement('article');
+    article.className = 'receipt-step';
+    const number = document.createElement('span');
+    number.className = 'receipt-step-number';
+    number.textContent = String(index + 1).padStart(2, '0');
+    const copy = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = receiptStepTitles[plate.id]?.[index] || `Step ${index + 1}`;
+    const body = document.createElement('p');
+    body.textContent = step;
+    copy.append(title, body);
+    article.append(number, copy);
+    return article;
+  }));
   detailPage.scrollTop = 0;
+  updateReceiptHeight();
+  updateReceiptScroll();
 }
 
 function settleDetail(target, onDone) {
@@ -165,6 +213,7 @@ function settleDetail(target, onDone) {
   detailState = target ? 'DETAIL' : 'HOME';
   activePage = target ? 'detail' : 'home';
   setDetailProgress(target);
+  updateReceiptScroll();
   onDone?.();
 }
 
@@ -202,6 +251,7 @@ async function openRecipe() {
 function closeRecipe(onDone) {
   ++detailRequest;
   if (detailState === 'HOME') return;
+  if (detailPage.scrollTop) { detailPage.scrollTop = 0; updateReceiptScroll(); }
   animateDetail(0, onDone);
 }
 root.querySelector('#open-recipe').addEventListener('click', openRecipe);
@@ -250,7 +300,7 @@ pageScroll.addEventListener('pointercancel', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (detailState === 'ENTERING' || detailState === 'LEAVING')) recoverDetail();
 });
-window.addEventListener('resize', () => setDetailProgress(detailProgress), { passive: true });
+window.addEventListener('resize', () => { setDetailProgress(detailProgress); updateReceiptHeight(); updateReceiptScroll(); }, { passive: true });
 renderCarousel();
 setDetailProgress(0);
 root.querySelectorAll('.postcard').forEach((card) => {
