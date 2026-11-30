@@ -142,6 +142,30 @@ export function MenuPage({ menuItems, bottomNavigation }) {
     ${VisualPreview({ items: menuItems })}
     <div class="tagline"><span></span><p>Eat well,<br />Live better.</p></div>
     <div class="scroll-cue scroll-cue-down" id="scroll-home" role="link" tabindex="0" aria-label="Back to home">${Icon({ name: 'down' })}${Icon({ name: 'down' })}</div>
+    <section class="feature-detail fridge-detail" id="fridge-detail" aria-label="Fridge inventory" aria-hidden="true">
+      <header class="feature-detail-header">
+        <button class="feature-back" id="fridge-feature-back" type="button" aria-label="Back to features">${Icon({ name: 'left' })}</button>
+        <span>02　/　FRIDGE INVENTORY</span>
+        <span class="feature-header-mark">EAT<br />EASY</span>
+      </header>
+      <section class="fridge-inventory-sheet" aria-label="Ingredients in your fridge">
+        <div class="inventory-heading"><div><p>YOUR INVENTORY</p><h2>My Fridge</h2></div><span class="inventory-count"><b id="fridge-item-count">05</b><small>ITEMS</small></span></div>
+        <div class="inventory-rule"></div>
+        <div class="inventory-section-label"><span>USE FIRST</span><span>FRESHNESS</span></div>
+        <div class="inventory-list">
+          <div class="inventory-row"><span class="inventory-swatch swatch-greens"></span><span class="inventory-name"><b>Baby greens</b><small>Leafy vegetables</small></span><span class="inventory-freshness freshness-today">TODAY</span><button class="inventory-used" type="button" aria-pressed="false">USE</button></div>
+          <div class="inventory-row"><span class="inventory-swatch swatch-tomato"></span><span class="inventory-name"><b>Heirloom tomatoes</b><small>Produce drawer</small></span><span class="inventory-freshness freshness-soon">2 DAYS</span><button class="inventory-used" type="button" aria-pressed="false">USE</button></div>
+          <div class="inventory-row"><span class="inventory-swatch swatch-avocado"></span><span class="inventory-name"><b>Ripe avocado</b><small>Ready to enjoy</small></span><span class="inventory-freshness freshness-soon">2 DAYS</span><button class="inventory-used" type="button" aria-pressed="false">USE</button></div>
+          <div class="inventory-row"><span class="inventory-swatch swatch-milk"></span><span class="inventory-name"><b>Oat milk</b><small>Opened yesterday</small></span><span class="inventory-freshness">5 DAYS</span><button class="inventory-used" type="button" aria-pressed="false">USE</button></div>
+          <div class="inventory-row"><span class="inventory-swatch swatch-mushroom"></span><span class="inventory-name"><b>Brown mushrooms</b><small>Produce drawer</small></span><span class="inventory-freshness">6 DAYS</span><button class="inventory-used" type="button" aria-pressed="false">USE</button></div>
+        </div>
+        <p class="inventory-footnote">Keep good food in view. Use what’s ripe first.</p>
+      </section>
+    </section>
+    <svg class="feature-shared-transition" id="feature-shared-transition" viewBox="0 0 393 852" preserveAspectRatio="none" aria-hidden="true">
+      <defs><clipPath id="feature-shared-clip"><path id="feature-shared-path"></path></clipPath></defs>
+      <g id="feature-shared-host"></g>
+    </svg>
     </div>
   </section>`;
 }

@@ -31,6 +31,7 @@ body { min-height: 100svh; min-height: 100dvh; overflow: hidden; background: var
 button, a { color: inherit; font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 .app-shell { min-height: 100svh; min-height: 100dvh; overflow: hidden; background: var(--paper); }
+.debug-build-marker { position:fixed; z-index:120; top:max(8px,env(safe-area-inset-top)); right:max(8px,calc((100vw - 452px)/2 + 8px)); padding:5px 8px; color:#fff; background:#8c3b32; font:700 10px/1 var(--sans); letter-spacing:.1em; pointer-events:none; }
 .phone-canvas {
   position: relative;
   isolation: isolate;
@@ -313,3 +314,56 @@ button { -webkit-tap-highlight-color: transparent; }
 .visual-preview .film-carousel { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:hidden; }
 .film-carousel .film-rim { fill:none; stroke:#f9f4e9; stroke-width:2.2; vector-effect:non-scaling-stroke; }
 .film-carousel .film-seam { fill:none; stroke:#fffaf0; stroke-width:2.7; vector-effect:non-scaling-stroke; }
+
+/* One shared film frame expands into the first feature detail surface. */
+.feature-detail { position:absolute; z-index:40; inset:0; overflow:hidden; visibility:hidden; pointer-events:none; color:var(--olive); background:transparent; }
+.feature-detail-photo { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; opacity:var(--feature-photo-opacity,0); }
+.feature-detail-header { position:absolute; z-index:60; top:max(30px,env(safe-area-inset-top)); left:5%; right:5%; display:grid; grid-template-columns:44px 1fr auto; align-items:center; gap:14px; color:var(--olive); opacity:var(--feature-header-opacity,0); pointer-events:auto; }
+.feature-back { position:relative; z-index:61; display:grid; place-items:center; width:44px; height:44px; margin:0; border:0; padding:0; color:inherit; background:transparent; cursor:pointer; pointer-events:auto; touch-action:manipulation; }
+.feature-back .icon { width:23px; height:23px; stroke-width:1.5; }
+.feature-detail-header > span:nth-child(2) { font:500 9px/1 var(--sans); letter-spacing:.22em; }
+.feature-header-mark { font:400 14px/.82 var(--display); letter-spacing:-.06em; }
+.feature-photo-title { position:absolute; z-index:2; top:19%; left:8%; max-width:78%; color:var(--olive); opacity:var(--feature-copy-opacity,0); transform:translate3d(0,var(--feature-copy-y,12px),0); }
+.feature-photo-title p,.inventory-heading > div > p { margin:0 0 10px; font:500 9px/1.4 var(--sans); letter-spacing:.28em; }
+.feature-photo-title h1 { margin:0; font:400 clamp(48px,12vw,74px)/.95 var(--display); letter-spacing:-.055em; }
+.feature-photo-title > span { display:block; margin-top:13px; font:400 12px/1.5 var(--sans); letter-spacing:.05em; }
+.fridge-inventory-sheet { position:absolute; z-index:4; inset:auto 0 0; height:56%; min-height:420px; overflow-y:auto; overscroll-behavior:contain; padding:27px 7% max(28px,env(safe-area-inset-bottom)); color:var(--olive); background:var(--paper); opacity:var(--feature-sheet-opacity,0); transform:translate3d(0,var(--feature-sheet-y,18px),0); scrollbar-width:none; }
+.fridge-inventory-sheet::-webkit-scrollbar { display:none; }
+.inventory-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:18px; }
+.inventory-heading > div > p { color:var(--moss); }
+.inventory-heading h2 { margin:0; font:400 clamp(26px,7vw,34px)/1.05 var(--display); letter-spacing:-.035em; }
+.inventory-count { display:flex; align-items:baseline; gap:5px; padding-bottom:4px; white-space:nowrap; }
+.inventory-count b { font:400 25px/1 var(--display); }
+.inventory-count small { font:500 8px/1 var(--sans); letter-spacing:.16em; }
+.inventory-rule { height:1px; margin:21px 0 16px; background:var(--line); }
+.inventory-section-label { display:grid; grid-template-columns:1fr 66px 42px; gap:12px; padding-bottom:9px; color:var(--moss); font:500 8px/1 var(--sans); letter-spacing:.18em; }
+.inventory-list { display:grid; }
+.inventory-row { position:relative; display:grid; grid-template-columns:12px minmax(0,1fr) 56px 38px; align-items:center; gap:12px; min-height:64px; border-top:1px solid rgba(200,195,180,.65); transition:transform .48s cubic-bezier(.22,.7,.2,1), opacity .28s ease; }
+.inventory-row.is-moving { z-index:2; transform:translate3d(0,var(--row-shift, 0px),0); }
+.inventory-row.is-reordered { transition:none; }
+.inventory-swatch { width:9px; height:9px; border-radius:50%; background:#85875a; }
+.swatch-tomato { background:#a86c4d; }.swatch-avocado { background:#79804a; }.swatch-milk { background:#d0c4a4; }.swatch-mushroom { background:#9b8a70; }
+.inventory-name { position:relative; display:flex; flex-direction:column; gap:4px; min-width:0; transition:opacity .28s ease,color .28s ease; }
+.inventory-name::after { content:""; position:absolute; left:0; right:0; top:48%; height:1px; background:currentColor; transform:scaleX(0); transform-origin:left; transition:transform .32s ease .08s; }
+.inventory-name b { font:400 15px/1.1 var(--display); }
+.inventory-name small { color:var(--moss); font:400 10px/1.2 var(--sans); }
+.inventory-freshness { color:var(--moss); font:500 8px/1 var(--sans); letter-spacing:.1em; white-space:nowrap; }
+.inventory-freshness.freshness-today { color:#a54f43; font-weight:700; }
+.inventory-freshness.freshness-soon { color:#bd885f; font-weight:650; }
+.inventory-used { min-width:38px; border:0; padding:8px 0; color:var(--olive); background:transparent; font:600 8px/1 var(--sans); letter-spacing:.12em; cursor:pointer; }
+.inventory-used[aria-pressed="true"] { color:#918d79; }
+.inventory-row.is-used .inventory-swatch { background:#c4c0b3; }
+.inventory-row.is-used .inventory-name { opacity:.48; }
+.inventory-row.is-used .inventory-name::after { transform:scaleX(1); }
+.inventory-footnote { margin:17px 0 0; color:var(--moss); font:italic 13px/1.45 var(--display); }
+.feature-shared-transition { position:absolute; z-index:30; inset:0; display:block; width:100%; height:100%; overflow:visible; opacity:0; visibility:hidden; pointer-events:none; }
+.feature-shared-transition image { pointer-events:none; }
+.menu-page.is-feature-active .feature-detail { visibility:visible; }
+.menu-page.is-feature-open .feature-detail { pointer-events:auto; }
+#app.is-feature-open > .persistent-header,
+#app.is-feature-open > .persistent-header * { opacity:0; pointer-events:none !important; }
+@media (max-height:740px) {
+  .fridge-inventory-sheet { height:59%; min-height:360px; padding-top:20px; }
+  .feature-photo-title { top:17%; }
+  .inventory-row { min-height:56px; }
+}

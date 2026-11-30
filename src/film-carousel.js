@@ -97,6 +97,19 @@ export function createFilmCarousel(svg, items, initialIndex = 0) {
       slot.seam.style.opacity = Math.abs(distance) > 2 ? '0' : '.96';
     });
   }
+  function setExtractionProgress(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    slots.forEach((slot) => {
+      if (slot.position === 0) {
+        // Keep the selected frame's empty slot and its curved seams fixed.
+        slot.group.removeAttribute('transform');
+        return;
+      }
+      const baseOpacity = Math.max(.13, 1 - .36 * Math.abs(slot.position));
+      slot.group.setAttribute('transform', `translate(${(92 * p).toFixed(2)} 0)`);
+      slot.group.style.opacity = String(baseOpacity * (1 - .78 * p));
+    });
+  }
   const normalMapping = (index) => slots.map((slot) => wrap(index + slot.position, items.length));
   assign(normalMapping(current));
   render(0);
@@ -145,5 +158,27 @@ export function createFilmCarousel(svg, items, initialIndex = 0) {
       select(next);
     }
   }
-  return { select, get currentIndex() { return current; } };
+  return {
+    select,
+    setExtractionProgress,
+    setSharedSlotOpacity(value) {
+      slots[3].image.style.opacity = String(Math.max(0, Math.min(1, value)));
+    },
+    getSharedFrame() {
+      const slot = slots[3];
+      return {
+        element: slot.image,
+        parent: slot.image.parentNode,
+        nextSibling: slot.image.nextSibling,
+        originalClipPath: slot.image.getAttribute('clip-path'),
+        source: slot.image.getAttribute('href'),
+        x: Number(slot.image.getAttribute('x')),
+        y: Number(slot.image.getAttribute('y')),
+        width: Number(slot.image.getAttribute('width')),
+        height: Number(slot.image.getAttribute('height')),
+        clip: slot.mask.getAttribute('d'),
+      };
+    },
+    get currentIndex() { return current; },
+  };
 }

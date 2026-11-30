@@ -117,6 +117,11 @@ function goToPage(id) {
   Promise.all([outAnimation.finished, inAnimation.finished]).then(finish).catch(finish);
 }
 let activePage = 'home';
+root.querySelector('.persistent-logo').addEventListener('click', (event) => {
+  if (activePage !== 'menu') return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
 root.querySelector('#scroll-next').addEventListener('click', () => goToPage('#menu-page'));
 root.querySelector('#scroll-home').addEventListener('click', () => goToPage('#home-page'));
 const detailImage = root.querySelector('#detail-image');
@@ -492,6 +497,389 @@ const menuWindow = root.querySelector('.menu-window');
 const menuTrack = root.querySelector('.menu-track');
 const film = createFilmCarousel(root.querySelector('#preview-film'), menuItems, 1);
 let selectedIndex = 1;
+const featureDetail = root.querySelector('#fridge-detail');
+const featureSheet = root.querySelector('.fridge-inventory-sheet');
+const featureTransition = root.querySelector('#feature-shared-transition');
+const featureTransitionHost = root.querySelector('#feature-shared-host');
+const featureTransitionPath = root.querySelector('#feature-shared-path');
+let featureTransitionImage = null;
+let featureSharedOrigin = null;
+const preview = root.querySelector('.visual-preview');
+const menuEyebrow = root.querySelector('.eyebrow');
+const menuTagline = root.querySelector('.tagline');
+const menuReturnCue = root.querySelector('#scroll-home');
+const persistentHeader = root.querySelector('.persistent-header');
+let featureProgress = 0;
+let featureFrame = 0;
+let featureState = 'MENU';
+let featureOpening = false;
+let featureClosing = false;
+let featureSlotHidden = false;
+let featureFrameGeometry = null;
+let featureSheetTravel = 420;
+const featureViewport = { width: 393, height: 852 };
+const featureClamp = (value) => Math.max(0, Math.min(1, value));
+const featureEase = (t) => {
+  let lo = 0, hi = 1, u = t;
+  for (let i = 0; i < 14; i += 1) {
+    u = (lo + hi) / 2;
+    const x = 3 * .45 * u * (1 - u) ** 2 + 3 * .25 * u ** 2 * (1 - u) + u ** 3;
+    if (x < t) lo = u; else hi = u;
+  }
+  return 3 * u ** 2 * (1 - u) + u ** 3;
+};
+function interpolatePath(progress) {
+  const values = featureFrameGeometry?.clip.match(/-?(?:\d+\.?\d*|\.\d+)/g)?.map(Number);
+  if (!values || values.length !== 12) return featureFrameGeometry?.clip || '';
+  // The image keeps its original, mapped rectangle for the entire transition.
+  // Morph the crop in that same coordinate space while its parent moves with
+  // one uniform scale. This never changes the image's aspect ratio or content.
+  const end = featureFrameGeometry.targetClip;
+  const points = values.map((value, index) => value + (end[index] - value) * progress);
+  return `M${points[0].toFixed(2)} ${points[1].toFixed(2)} Q${points[2].toFixed(2)} ${points[3].toFixed(2)} ${points[4].toFixed(2)} ${points[5].toFixed(2)} L${points[6].toFixed(2)} ${points[7].toFixed(2)} Q${points[8].toFixed(2)} ${points[9].toFixed(2)} ${points[10].toFixed(2)} ${points[11].toFixed(2)} Z`;
+}
+function mapFilmFrameToTransition(frame) {
+  const sourceSvg = frame.element.ownerSVGElement;
+  const sourceToScreen = sourceSvg.getScreenCTM();
+  const screenToTransition = featureTransition.getScreenCTM()?.inverse();
+  if (!sourceToScreen || !screenToTransition) return frame;
+  const baseMatrix = screenToTransition.multiply(sourceToScreen);
+  const mapPoint = (x, y) => {
+    return new DOMPoint(x, y).matrixTransform(baseMatrix);
+  };
+  const corners = [
+    mapPoint(frame.x, frame.y),
+    mapPoint(frame.x + frame.width, frame.y),
+    mapPoint(frame.x, frame.y + frame.height),
+    mapPoint(frame.x + frame.width, frame.y + frame.height),
+  ];
+  const xs = corners.map((point) => point.x);
+  const ys = corners.map((point) => point.y);
+  return {
+    ...frame,
+    x: Math.min(...xs), y: Math.min(...ys),
+    width: Math.max(...xs) - Math.min(...xs),
+    height: Math.max(...ys) - Math.min(...ys),
+    baseMatrix,
+  };
+}
+function paintFeatureProgress(progress) {
+  featureProgress = featureClamp(progress);
+  const p = featureProgress;
+  // One eased progress drives the extraction, the fixed slot's neighboring
+  // frames, and the opaque content sheet that stays attached to the image.
+  const imageProgress = p;
+  const launch = imageProgress;
+  const heading = featureClamp((p - .3) / .5);
+  menuPage.style.setProperty('--feature-progress', p.toFixed(4));
+  menuWindow.style.transform = `translate3d(${-34 * p}%, -50%, 0) scale(${1 - .15 * p})`;
+  menuWindow.style.opacity = String(1 - p);
+  menuWindow.style.pointerEvents = p > .001 ? 'none' : '';
+  preview.style.removeProperty('opacity');
+  preview.style.removeProperty('transform');
+  film.setExtractionProgress(p);
+  menuEyebrow.style.opacity = String(1 - p);
+  menuTagline.style.opacity = String(1 - p);
+  menuReturnCue.style.opacity = String(1 - p);
+  persistentHeader.style.opacity = String(1 - p);
+  persistentHeader.style.transform = `translate3d(-50%, ${-140 * p}%, 0)`;
+  persistentHeader.style.pointerEvents = p > .001 ? 'none' : '';
+  persistentHeader.querySelectorAll('*').forEach((element) => {
+    // The feature-open CSS hides header descendants individually, so animate
+    // their opacity too; otherwise they pop back when the state class clears.
+    element.style.opacity = String(1 - p);
+    element.style.pointerEvents = p > .001 ? 'none' : '';
+  });
+  featureDetail.style.setProperty('--feature-photo-opacity', '0');
+  featureDetail.style.setProperty('--feature-header-opacity', heading.toFixed(4));
+  featureDetail.style.setProperty('--feature-copy-opacity', heading.toFixed(4));
+  featureDetail.style.setProperty('--feature-copy-y', `${(1 - heading) * 13}px`);
+  featureDetail.style.setProperty('--feature-sheet-opacity', '1');
+  const heroHeight = featureViewport.height * .44;
+  const imageBottom = featureFrameGeometry
+    ? featureFrameGeometry.clipBottom + (heroHeight - featureFrameGeometry.clipBottom) * imageProgress
+    : heroHeight;
+  // Keep the sheet tucked below the moving image at the start. As the shared
+  // frame expands, the sheet is pulled upward from below the viewport and
+  // meets the image edge at the end. The same progress reverses this motion.
+  const imageBottomOffset = imageBottom - heroHeight;
+  const sheetPull = featureSheetTravel * (1 - imageProgress);
+  featureDetail.style.setProperty('--feature-sheet-y', `${imageBottomOffset + sheetPull}px`);
+  featureDetail.style.visibility = p > 0 ? 'visible' : 'hidden';
+  featureTransition.style.visibility = p > 0 || featureSlotHidden ? 'visible' : 'hidden';
+  featureTransition.style.opacity = '1';
+  const start = featureFrameGeometry;
+  if (start && featureTransitionImage) {
+    const scale = 1 + (start.target.scale - 1) * imageProgress;
+    const x = start.target.x * imageProgress;
+    const y = start.target.y * imageProgress;
+    const matrix = start.baseMatrix;
+    featureTransitionHost.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) scale(${scale.toFixed(5)}) matrix(${matrix.a} ${matrix.b} ${matrix.c} ${matrix.d} ${matrix.e} ${matrix.f})`);
+    featureTransitionPath.setAttribute('d', interpolatePath(imageProgress));
+  }
+  featureDetail.setAttribute('aria-hidden', String(p < .995));
+}
+function animateFeatureDetail(target, onComplete) {
+  cancelAnimationFrame(featureFrame);
+  featureFrame = 0;
+  featureClosing = !target;
+  const from = featureProgress;
+  const to = target ? 1 : 0;
+  const settle = (open) => {
+    featureState = open ? 'DETAIL' : 'MENU';
+    menuPage.classList.toggle('is-feature-open', open);
+    menuPage.classList.toggle('is-feature-active', open);
+    root.classList.toggle('is-feature-open', open);
+    featureDetail.setAttribute('aria-hidden', String(!open));
+    featureTransition.style.visibility = open ? 'visible' : 'hidden';
+  };
+  if (Math.abs(from - to) < .001) {
+    paintFeatureProgress(to);
+    settle(!!target);
+    onComplete?.();
+    return;
+  }
+  featureState = target ? 'ENTERING' : 'LEAVING';
+  const startTime = performance.now();
+  const duration = (target ? 840 : 620) * Math.abs(to - from);
+  const tick = (now) => {
+    const t = featureClamp((now - startTime) / duration);
+    paintFeatureProgress(from + (to - from) * featureEase(t));
+    if (t < 1) {
+      featureFrame = requestAnimationFrame(tick);
+      return;
+    }
+    featureFrame = 0;
+    paintFeatureProgress(to);
+    settle(!!target);
+    onComplete?.();
+  };
+  featureFrame = requestAnimationFrame(tick);
+}
+async function openFridgeDetail() {
+  if (featureOpening || selectedIndex !== 1 || featureState !== 'MENU') return;
+  featureOpening = true;
+  try {
+    if (selectedIndex !== 1 || featureState !== 'MENU') return;
+    const sourceFrame = film.getSharedFrame();
+    if (!sourceFrame?.source || !sourceFrame.element || !Number.isFinite(sourceFrame.width)) return;
+    const frame = mapFilmFrameToTransition(sourceFrame);
+    const scale = Math.max(featureViewport.width * 1.2 / frame.width, featureViewport.height * .44 / frame.height);
+    frame.target = {
+      scale,
+      x: featureViewport.width / 2 - (frame.x + frame.width / 2) * scale,
+      y: featureViewport.height * .22 - (frame.y + frame.height / 2) * scale,
+    };
+    const finalMatrix = new DOMMatrix().translate(frame.target.x, frame.target.y).scale(scale).multiply(frame.baseMatrix);
+    const finalInverse = finalMatrix.inverse();
+    const endCorners = [[0, 0], [featureViewport.width, 0], [featureViewport.width, featureViewport.height * .44], [0, featureViewport.height * .44]]
+      .map(([x, y]) => new DOMPoint(x, y).matrixTransform(finalInverse));
+    frame.targetClip = [endCorners[0].x, endCorners[0].y, endCorners[0].x, endCorners[0].y,
+      endCorners[1].x, endCorners[1].y, endCorners[2].x, endCorners[2].y,
+      endCorners[3].x, endCorners[3].y, endCorners[3].x, endCorners[3].y];
+    const clipNumbers = frame.clip.match(/-?(?:\d+\.?\d*|\.\d+)/g).map(Number);
+    frame.clipBottom = Math.max(...clipNumbers.filter((_, index) => index % 2 === 1)
+      .map((y) => new DOMPoint(0, y).matrixTransform(frame.baseMatrix).y));
+    featureFrameGeometry = frame;
+    featureSheetTravel = Math.max(featureSheet.offsetHeight || 0, featureViewport.height * .56);
+    featureSlotHidden = true;
+    featureSharedOrigin = {
+      parent: sourceFrame.parent,
+      nextSibling: sourceFrame.nextSibling,
+      clipPath: sourceFrame.originalClipPath,
+      x: sourceFrame.x,
+      y: sourceFrame.y,
+      width: sourceFrame.width,
+      height: sourceFrame.height,
+    };
+    featureTransitionImage = frame.element;
+    featureTransitionHost.appendChild(featureTransitionImage);
+    featureTransitionImage.removeAttribute('clip-path');
+    featureTransitionPath.setAttribute('d', frame.clip);
+    featureTransitionHost.setAttribute('clip-path', 'url(#feature-shared-clip)');
+    const matrix = frame.baseMatrix;
+    featureTransitionHost.setAttribute('transform', `matrix(${matrix.a} ${matrix.b} ${matrix.c} ${matrix.d} ${matrix.e} ${matrix.f})`);
+    film.setExtractionProgress(0);
+    menuPage.classList.add('is-feature-active');
+    paintFeatureProgress(0);
+    animateFeatureDetail(1);
+  } finally {
+    featureOpening = false;
+  }
+}
+// Capture the close action at the app boundary so nested page/gesture handlers
+// cannot swallow it. Closing deliberately returns to the retained menu scene
+// immediately; the menu DOM and its scroll position are never reinitialized.
+function finishCloseFeatureDetail() {
+  cancelAnimationFrame(featureFrame);
+  featureFrame = 0;
+  featureProgress = 0;
+  featureState = 'MENU';
+  removeUsedInventoryRows();
+  featureOpening = false;
+  featureClosing = false;
+  featureSlotHidden = false;
+  if (featureTransitionImage && featureSharedOrigin?.parent) {
+    featureTransitionImage.setAttribute('clip-path', featureSharedOrigin.clipPath);
+    featureTransitionImage.setAttribute('x', featureSharedOrigin.x);
+    featureTransitionImage.setAttribute('y', featureSharedOrigin.y);
+    featureTransitionImage.setAttribute('width', featureSharedOrigin.width);
+    featureTransitionImage.setAttribute('height', featureSharedOrigin.height);
+    featureSharedOrigin.parent.insertBefore(
+      featureTransitionImage,
+      featureSharedOrigin.nextSibling?.parentNode === featureSharedOrigin.parent ? featureSharedOrigin.nextSibling : null,
+    );
+    featureTransitionImage.style.opacity = '1';
+  }
+  featureTransitionImage = null;
+  featureSharedOrigin = null;
+  featureTransitionHost.removeAttribute('transform');
+  featureTransitionHost.removeAttribute('clip-path');
+  film.setExtractionProgress(0);
+  // A stale page-level transition can otherwise leave the home carousel above
+  // the menu. Restore the retained menu scene explicitly without remounting it.
+  homePage.getAnimations().forEach((animation) => animation.cancel());
+  menuPage.getAnimations().forEach((animation) => animation.cancel());
+  pageScroll.style.removeProperty('transform');
+  delete pageScroll.dataset.transitioning;
+  activePage = 'menu';
+  homePage.style.zIndex = '1';
+  homePage.style.transform = 'translate3d(0,100%,0)';
+  homePage.style.visibility = 'hidden';
+  menuPage.style.zIndex = '2';
+  menuPage.style.transform = 'translate3d(0,0%,0)';
+  menuPage.style.visibility = 'visible';
+  menuPage.style.pointerEvents = 'auto';
+  // Normalize any stale recipe-detail state as well. The feature detail is
+  // nested in the menu scene, so leaving the menu's parent scene hidden (or
+  // the recipe detail's transition class active) can strand the UI on the
+  // home postcard with its header and controls faded out.
+  detailFrame && cancelAnimationFrame(detailFrame);
+  detailFrame = 0;
+  window.clearTimeout(detailWatchdog);
+  detailWatchdog = 0;
+  detailProgress = 0;
+  detailState = 'HOME';
+  detailPage.style.visibility = 'hidden';
+  detailPage.style.pointerEvents = 'none';
+  detailPage.style.zIndex = '0';
+  pageScroll.classList.remove('is-detail', 'is-detail-transition');
+  root.querySelector('.home-footer').style.setProperty('--detail-ui-opacity', '1');
+  root.querySelector('.home-feature-entry').style.setProperty('--detail-ui-opacity', '1');
+  menuPage.classList.remove('is-feature-open', 'is-feature-active');
+  root.classList.remove('is-feature-open');
+  menuPage.style.removeProperty('--feature-progress');
+  featureDetail.setAttribute('aria-hidden', 'true');
+  ['--feature-photo-opacity', '--feature-header-opacity', '--feature-copy-opacity', '--feature-copy-y', '--feature-sheet-opacity', '--feature-sheet-y'].forEach((name) => featureDetail.style.removeProperty(name));
+  featureTransition.style.visibility = 'hidden';
+  featureTransition.style.opacity = '0';
+  featureDetail.style.removeProperty('visibility');
+  menuWindow.style.removeProperty('transform');
+  menuWindow.style.removeProperty('opacity');
+  menuWindow.style.removeProperty('pointer-events');
+  preview.style.removeProperty('opacity');
+  preview.style.removeProperty('transform');
+  menuEyebrow.style.removeProperty('opacity');
+  menuTagline.style.removeProperty('opacity');
+  menuReturnCue.style.removeProperty('opacity');
+  persistentHeader.style.removeProperty('opacity');
+  persistentHeader.style.removeProperty('transform');
+  persistentHeader.style.removeProperty('pointer-events');
+  persistentHeader.querySelectorAll('*').forEach((element) => {
+    element.style.removeProperty('opacity');
+    element.style.removeProperty('pointer-events');
+  });
+  window.clearTimeout(settleTimer);
+  window.clearTimeout(selectionClickTimer);
+  settleTimer = 0;
+  selectionClickTimer = 0;
+  clickTargetButton = null;
+  pendingSelection = null;
+  openAfterSelection = null;
+  menuWindow.classList.remove('is-programmatic-scroll');
+}
+function closeFeatureDetail(event) {
+  event?.preventDefault();
+  event?.stopPropagation();
+  if (featureState === 'LEAVING') return;
+  featureOpening = false;
+  featureClosing = true;
+  // Reuse the same shared-image timeline in reverse. The detail remains above
+  // the SVG transition layer until its final frame, then the existing scene
+  // cleanup restores the retained feature list.
+  animateFeatureDetail(0, finishCloseFeatureDetail);
+}
+// Handle the feature back action at the app boundary in capture phase. This
+// keeps nested gesture/click handlers from consuming the only way back to the
+// still-mounted function list.
+root.addEventListener('click', (event) => {
+  const backButton = event.target instanceof Element
+    ? event.target.closest('#fridge-feature-back')
+    : null;
+  if (!backButton) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  closeFeatureDetail();
+}, true);
+const inventoryList = root.querySelector('.inventory-list');
+function removeUsedInventoryRows() {
+  inventoryList.querySelectorAll('.inventory-row.is-used').forEach((row) => row.remove());
+  root.querySelector('#fridge-item-count').textContent = String(inventoryList.children.length).padStart(2, '0');
+}
+function freshnessDays(row) {
+  const label = row.querySelector('.inventory-freshness')?.textContent.trim().toUpperCase() || '';
+  return label === 'TODAY' ? 0 : Number(label.match(/\d+/)?.[0] ?? Infinity);
+}
+let inventoryMotionToken = 0;
+function arrangeInventory(animatedRows, fromRects) {
+  const rows = [...inventoryList.children];
+  const unused = rows.filter((item) => !item.classList.contains('is-used'))
+    .sort((a, b) => freshnessDays(a) - freshnessDays(b));
+  const used = rows.filter((item) => item.classList.contains('is-used'));
+  [...unused, ...used].forEach((item) => inventoryList.append(item));
+  const targets = [...inventoryList.children];
+  const token = ++inventoryMotionToken;
+  targets.forEach((item) => {
+    const oldIndex = animatedRows.indexOf(item);
+    const deltaY = fromRects[oldIndex]?.top - item.getBoundingClientRect().top;
+    if (!Number.isFinite(deltaY) || Math.abs(deltaY) < 1) return;
+    item.classList.add('is-moving');
+    item.style.setProperty('--row-shift', `${deltaY}px`);
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    targets.forEach((item) => item.style.setProperty('--row-shift', '0px'));
+  }));
+  // A timeout fallback guarantees the next USE remains available even when
+  // the browser suppresses transitionend (for example, reduced motion).
+  window.setTimeout(() => {
+    if (token !== inventoryMotionToken) return;
+    targets.forEach((item) => {
+      item.classList.remove('is-moving');
+      item.style.removeProperty('--row-shift');
+    });
+  }, 560);
+}
+root.querySelectorAll('.inventory-used').forEach((button) => {
+  button.addEventListener('click', () => {
+    const row = button.closest('.inventory-row');
+    if (row.classList.contains('is-moving')) return;
+    const used = row.classList.contains('is-used');
+    const rows = [...inventoryList.children];
+    const from = rows.map((item) => item.getBoundingClientRect());
+    if (used) {
+      row.classList.remove('is-used');
+      button.setAttribute('aria-pressed', 'false');
+      // Reinsert into the unused group; arrangeInventory sorts by expiry.
+    } else {
+      row.classList.add('is-used');
+      button.setAttribute('aria-pressed', 'true');
+      inventoryList.append(row);
+    }
+    arrangeInventory(rows, from);
+    const remaining = inventoryList.querySelectorAll('.inventory-row:not(.is-used)').length;
+    root.querySelector('#fridge-item-count').textContent = String(remaining).padStart(2, '0');
+  });
+});
 // Three complete copies create a real wrap zone on either side of the visible
 // copy. Re-centering by exactly one set height preserves the viewport pixels.
 const originalButtons = [...menuTrack.querySelectorAll('.menu-item')];
@@ -505,6 +893,9 @@ const loopSetSize = () => (loopButtons[0].offsetHeight + (Number.parseFloat(getC
 let scrollFrame = 0;
 let settleTimer = 0;
 let clickTargetButton = null;
+let selectionClickTimer = 0;
+let pendingSelection = null;
+let openAfterSelection = null;
 
 function centerOf(button) {
   const menuRect = menuWindow.getBoundingClientRect();
@@ -571,6 +962,9 @@ function finishClickScroll() {
   clickTargetButton = null;
   menuWindow.classList.remove('is-programmatic-scroll');
   updateFromScroll();
+  const openTarget = openAfterSelection;
+  openAfterSelection = null;
+  if (openTarget !== null && openTarget === selectedIndex && openTarget === 1) openFridgeDetail();
 }
 
 menuWindow.addEventListener('scroll', () => {
@@ -617,31 +1011,60 @@ menuWindow.addEventListener('pointerup', finishMouseDrag);
 menuWindow.addEventListener('pointercancel', finishMouseDrag);
 menuWindow.addEventListener('lostpointercapture', finishMouseDrag);
 
+function scrollToFeature(targetIndex, expandWhenSelected = false) {
+  window.clearTimeout(settleTimer);
+  openAfterSelection = expandWhenSelected ? targetIndex : null;
+  const currentLoopIndex = loopButtons.reduce((closest, item, index) => {
+    if (closest < 0 || Math.abs(centerOf(item)) < Math.abs(centerOf(loopButtons[closest]))) return index;
+    return closest;
+  }, -1);
+  const matchingIndexes = loopButtons
+    .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
+    .filter((index) => index >= 0);
+  const targetLoopIndex = matchingIndexes.reduce((closest, index) => {
+    const distance = Math.abs(index - currentLoopIndex);
+    const closestDistance = Math.abs(closest - currentLoopIndex);
+    return distance < closestDistance ? index : closest;
+  }, matchingIndexes[0]);
+  if (targetLoopIndex === undefined) return;
+  // Select the closest repeated copy, including the 01/06 wrap at the seam.
+  const itemRect = loopButtons[targetLoopIndex].getBoundingClientRect();
+  const windowRect = menuWindow.getBoundingClientRect();
+  const targetScrollTop = menuWindow.scrollTop + itemRect.top + itemRect.height / 2 - (windowRect.top + windowRect.height / 2);
+  clickTargetButton = loopButtons[targetLoopIndex];
+  menuWindow.classList.add('is-programmatic-scroll');
+  menuWindow.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+  settleTimer = window.setTimeout(finishClickScroll, 120);
+}
+
 loopButtons.forEach((button) => {
   button.addEventListener('click', () => {
     if (didDrag) return;
-    window.clearTimeout(settleTimer);
     const targetIndex = Number(button.dataset.index);
-    const currentLoopIndex = loopButtons.reduce((closest, item, index) => {
-      if (closest < 0 || Math.abs(centerOf(item)) < Math.abs(centerOf(loopButtons[closest]))) return index;
-      return closest;
-    }, -1);
-    const matchingIndexes = loopButtons
-      .map((item, index) => Number(item.dataset.index) === targetIndex ? index : -1)
-      .filter((index) => index >= 0);
-    const targetLoopIndex = matchingIndexes.reduce((closest, index) => {
-      const distance = Math.abs(index - currentLoopIndex);
-      const closestDistance = Math.abs(closest - currentLoopIndex);
-      return distance < closestDistance ? index : closest;
-    }, matchingIndexes[0]);
-    // Select the closest repeated copy, including the 01/06 wrap at the seam.
-    const itemRect = loopButtons[targetLoopIndex].getBoundingClientRect();
-    const windowRect = menuWindow.getBoundingClientRect();
-    const targetScrollTop = menuWindow.scrollTop + itemRect.top + itemRect.height / 2 - (windowRect.top + windowRect.height / 2);
-    clickTargetButton = loopButtons[targetLoopIndex];
-    menuWindow.classList.add('is-programmatic-scroll');
-    menuWindow.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
-    settleTimer = window.setTimeout(finishClickScroll, 120);
+    const isSelected = button.classList.contains('is-selected');
+    window.clearTimeout(selectionClickTimer);
+    selectionClickTimer = 0;
+
+    if (isSelected && targetIndex === 1) {
+      pendingSelection = null;
+      openAfterSelection = null;
+      openFridgeDetail();
+      return;
+    }
+
+    if (pendingSelection?.targetIndex === targetIndex) {
+      pendingSelection = null;
+      scrollToFeature(targetIndex, targetIndex === 1);
+      return;
+    }
+
+    pendingSelection = { targetIndex };
+    selectionClickTimer = window.setTimeout(() => {
+      selectionClickTimer = 0;
+      const pending = pendingSelection;
+      pendingSelection = null;
+      if (pending) scrollToFeature(pending.targetIndex);
+    }, 260);
   });
 });
 
