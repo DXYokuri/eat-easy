@@ -13,6 +13,20 @@ export const plateSlides = [
   { id: 'egg-greens-salad', title: 'Egg & Asparagus', subtitle: 'EGG　/　ASPARAGUS　/　HERBS', ingredients:['Egg','Asparagus','Tomato','Greens','Herbs'], steps:['Blanch or roast the asparagus until just tender.','Cook the egg and prepare the tomatoes and greens.','Arrange everything on the plate and finish with fresh herbs.'], alt: 'Round ceramic plate of egg, asparagus, and seasonal greens', image: '/assets/plates/postcard/plate-03-egg-greens-salad-postcard.png' },
 ];
 
+// Recommendation copy uses the ingredients currently shown in the fridge.
+// Keep each stable recipe id and original postcard image so saved recipes can
+// link back to the matching homepage card without duplicating image assets.
+export const recipeIdeas = [
+  { id: 'tomato-avocado-greens', category:'日料', title: 'Tomato & Avocado Greens', subtitle: 'BABY GREENS　/　TOMATO　/　AVOCADO', image: '/assets/recipes/garden-tomato-greens.png', detailImage: '/assets/steps/recipe-1.1.png', alt: 'Fresh greens with tomato and avocado', ingredients: ['Baby greens','Heirloom tomato','Ripe avocado','Radish'], steps: ['Wash and dry the greens.','Slice the tomato, avocado and radish.','Arrange together and finish with a light dressing.'] },
+  { id: 'mushroom-garden-plate', category:'韩餐', title: 'Mushroom Garden Plate', subtitle: 'BABY GREENS　/　BROWN MUSHROOMS　/　TOMATO', image: '/assets/recipes/avocado-vegetable-bowl.png', alt: 'A colorful vegetable bowl with avocado and greens', ingredients: ['Baby greens','Brown mushrooms','Heirloom tomato','Avocado'], steps: ['Clean and slice the mushrooms.','Roast until golden, then prepare the greens and tomato.','Serve with avocado over the warm vegetables.'] },
+  { id: 'garden-fridge-bowl', category:'中餐', title: 'Garden Fridge Bowl', subtitle: 'GREENS　/　AVOCADO　/　SEASONAL VEGETABLES', image: '/assets/recipes/roasted-garden-plate.png', alt: 'Seasonal roasted vegetables served on a ceramic plate', ingredients: ['Baby greens','Ripe avocado','Heirloom tomato','Oat milk dressing'], steps: ['Rinse the greens and slice the avocado.','Warm the seasonal vegetables.','Combine and dress lightly with oat milk dressing.'] },
+  { id: 'oat-milk-green-bowl', category:'西餐', title: 'Oat Milk Green Bowl', subtitle: 'OAT MILK　/　GREENS　/　ROASTED ROOTS', image: '/assets/recipes/heirloom-tomato-salad.png', detailImage: '/assets/steps/recipe-5.1.png', alt: 'Tomato salad with fresh leafy greens', ingredients: ['Oat milk','Baby greens','Avocado','Tomato'], steps: ['Whisk oat milk with herbs for a light dressing.','Prepare greens, tomato and avocado.','Toss gently and serve chilled.'] },
+  { id: 'harvest-tomato-greens', category:'其他', title: 'Harvest Tomato Greens', subtitle: 'TOMATO　/　GREENS　/　AVOCADO', image: '/assets/recipes/seasonal-greens-bowl.png', alt: 'Seasonal vegetables and greens arranged as a meal', ingredients: ['Heirloom tomato','Baby greens','Avocado','Radish'], steps: ['Slice the tomatoes and radish.','Arrange greens as a base.','Top with avocado and season to taste.'] },
+  { id: 'seasonal-vegetable-plate', category:'日料', title: 'Seasonal Vegetable Plate', subtitle: 'GARDEN VEGETABLES　/　LEAFY GREENS', image: '/assets/recipes/garden-tomato-greens.png', detailImage: '/assets/steps/recipe-1.1.png', alt: 'Fresh garden greens and seasonal vegetables on a warm ceramic plate', ingredients: ['Baby greens','Brown mushrooms','Tomato','Avocado'], steps: ['Roast the mushrooms until tender.','Prepare the greens, tomato and avocado.','Serve together with a simple dressing.'] },
+];
+
+export const recipeCategories = ['日料', '韩餐', '中餐', '西餐', '其他'];
+
 export const menuItems = [
   {
     id: 'calorie', number: '01', label: 'Calorie Recognition', short: '卡路里识别', icon: 'camera',

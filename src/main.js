@@ -1,9 +1,9 @@
-import { menuItems, bottomNavigation, plateSlides } from './menu-data.js';
-import { App } from './components.js';
+import { menuItems, bottomNavigation, plateSlides, recipeIdeas, recipeCategories } from './menu-data.js';
+import { App, PlateSlide } from './components.js';
 import { createFilmCarousel } from './film-carousel.js';
 
 const root = document.querySelector('#app');
-root.innerHTML = App({ menuItems, bottomNavigation, plates: plateSlides });
+root.innerHTML = App({ menuItems, bottomNavigation, plates: plateSlides, recommendations: recipeIdeas, recipeCategories });
 // Suppress native browser drag ghosts even if an image is added dynamically.
 root.addEventListener('dragstart', (event) => {
   if (event.target instanceof HTMLImageElement || event.target.closest?.('.page-scroll')) event.preventDefault();
@@ -12,7 +12,7 @@ const pageScroll = root.querySelector('#page-scroll');
 history.scrollRestoration = 'manual';
 
 const carouselStage = root.querySelector('.carousel-stage');
-const plateElements = [...root.querySelectorAll('.plate-slide')];
+let plateElements = [...root.querySelectorAll('.plate-slide')];
 const currentNumber = root.querySelector('#carousel-current');
 const menuPage = root.querySelector('#menu-page');
 const homePage = root.querySelector('#home-page');
@@ -71,6 +71,7 @@ function nextAvailablePlate(from, direction) {
 
 function removeSavedPlate(slide, card, index) {
   if (card.dataset.deleting === 'true') return;
+  if (card.dataset.recipeId) syncFavoriteRecipe(card.dataset.recipeId, false, true);
   card.dataset.deleting = 'true';
   delete card.dataset.longPressed;
   card.classList.remove('is-shaking', 'is-delete-mode');
@@ -179,7 +180,7 @@ const receiptStepTitles = {
   'garden-vegetable-salad': ['Rinse the greens', 'Slice the produce', 'Layer & finish'],
   'egg-greens-salad': ['Cook the asparagus', 'Prepare the egg', 'Plate & finish'],
 };
-const detailPhotos = plateSlides.map(({ image }) => {
+let detailPhotos = plateSlides.map(({ image }) => {
   const img = new Image();
   const record = { ready: false, failed: false, promise: null };
   img.src = image;
@@ -277,7 +278,8 @@ root.querySelector('.detail-scroll-hint').addEventListener('click', (event) => {
 
 function prepareRecipe() {
   const plate = plateSlides[activePlate];
-  detailImage.src = plate.image;
+  detailPage.dataset.recipeId = plate.id;
+  detailImage.src = plate.detailImage || plate.image;
   detailImage.alt = plate.alt;
   const words = plate.title.split(' ');
   const midpoint = Math.ceil(words.length / 2);
@@ -361,8 +363,8 @@ detailMenu.addEventListener('click', () => closeRecipe(() => goToPage('#menu-pag
 let pageDrag;
 const dragThreshold = 6;
 pageScroll.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue')) return;
-  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, captured: false, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage') };
+  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue,.recipe-gallery')) return;
+  pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, captured: false, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage'), blankHome: !event.target.closest('.plate-slide,.home-feature-entry,.home-footer,.home-nav,.greenplate-logo') };
 });
 pageScroll.addEventListener('pointermove', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id || activePage === 'menu') return;
@@ -376,6 +378,7 @@ pageScroll.addEventListener('pointermove', (event) => {
       pageDrag.startScroll = detailPage.scrollTop;
       pageDrag.startProgress = detailProgress;
     }
+    else if (pageDrag.blankHome && activePage === 'home' && detailState === 'HOME' && dy < 0 && Math.abs(dy) > Math.abs(dx) * 1.2) pageDrag.mode = 'home-menu';
     else if (Math.abs(dy) > Math.abs(dx) * 1.2 && (detailState !== 'HOME' || dy < 0)) {
       if (detailState === 'HOME' && !detailPhotos[activePlate].ready) return;
       if (detailState === 'HOME') prepareRecipe();
@@ -390,7 +393,9 @@ pageScroll.addEventListener('pointermove', (event) => {
       try { pageScroll.setPointerCapture(event.pointerId); pageDrag.captured = true; } catch {}
     }
   }
-  if (pageDrag.mode === 'vertical') {
+  if (pageDrag.mode === 'home-menu') {
+    event.preventDefault();
+  } else if (pageDrag.mode === 'vertical') {
     event.preventDefault();
     setDetailProgress(pageDrag.startProgress - (event.clientY - pageDrag.y) / (pageScroll.clientHeight * .82));
   } else if (pageDrag.mode === 'receipt') {
@@ -409,7 +414,11 @@ pageScroll.addEventListener('pointerup', (event) => {
   if (!pageDrag || event.pointerId !== pageDrag.id) return;
   const drag = pageDrag;
   pageDrag = undefined;
-  if (drag.mode === 'vertical') {
+  if (drag.mode === 'home-menu') {
+    const dragY = event.clientY - drag.startY;
+    const quickSwipe = performance.now() - drag.startedAt < 420 && dragY < -38;
+    if (dragY < -55 || quickSwipe) goToPage('#menu-page');
+  } else if (drag.mode === 'vertical') {
     const dragY = event.clientY - drag.startY;
     const quickSwipe = performance.now() - drag.startedAt < 420 && Math.abs(dragY) > 38;
     const shouldOpen = dragY < 0
@@ -445,11 +454,12 @@ window.addEventListener('resize', () => { updatePhotoOverscan(); setDetailProgre
 renderCarousel();
 updatePhotoOverscan();
 setDetailProgress(0);
-root.querySelectorAll('.postcard').forEach((card) => {
+function bindHomePostcard(card, plateIndex) {
+  if (card.dataset.galleryCard === 'true') return;
   const toggle = card.querySelector('.postcard-toggle');
   const deleteButton = card.querySelector('.postcard-delete');
   const slide = card.closest('.plate-slide');
-  const plateIndex = Number(slide.dataset.plateIndex);
+  plateIndex = Number(slide.dataset.plateIndex);
   let pressTimer = 0;
   const flip = () => {
     const expanded = card.dataset.expanded === 'true';
@@ -484,7 +494,8 @@ root.querySelectorAll('.postcard').forEach((card) => {
     event.stopPropagation();
     removeSavedPlate(slide, card, plateIndex);
   });
-});
+}
+root.querySelectorAll('.plate-slide .postcard').forEach((card) => bindHomePostcard(card));
 pageScroll.addEventListener('click', (event) => {
   if (event.target.closest('.postcard')) return;
   root.querySelectorAll('.postcard.is-delete-mode').forEach((card) => {
@@ -498,7 +509,16 @@ const menuTrack = root.querySelector('.menu-track');
 const film = createFilmCarousel(root.querySelector('#preview-film'), menuItems, 1);
 let selectedIndex = 1;
 const featureDetail = root.querySelector('#fridge-detail');
-const featureSheet = root.querySelector('.fridge-inventory-sheet');
+const featurePanels = [...featureDetail.querySelectorAll('.fridge-inventory-sheet, .feature-panel')];
+const featureDetailLabel = root.querySelector('#feature-detail-label');
+const featureScenes = {
+  calorie: { title: '01　/　CALORIE RECOGNITION', panel: 'calorie', panelHeight: '43%', minPanelHeight: 300, imageHeight: .57, reveal: [.24,.66], travel: .42 },
+  fridge: { title: '02　/　FRIDGE INVENTORY', panel: 'fridge', panelHeight: '56%', minPanelHeight: 420, imageHeight: .44, reveal: [.30,.80], travel: .56 },
+  recipe: { title: '03　/　RECIPE IDEAS', panel: 'recipe', panelHeight: '68%', minPanelHeight: 480, imageHeight: .32, reveal: [.22,.68], travel: .64 },
+  profile: { title: '05　/　MY PAGE', panel: 'profile', panelHeight: '76%', minPanelHeight: 520, imageHeight: .24, reveal: [.18,.58], travel: .72 },
+  settings: { title: '06　/　SETTINGS', panel: 'settings', panelHeight: '78%', minPanelHeight: 510, imageHeight: .18, reveal: [.16,.54], travel: .78 },
+};
+let activeFeatureId = 'fridge';
 const featureTransition = root.querySelector('#feature-shared-transition');
 const featureTransitionHost = root.querySelector('#feature-shared-host');
 const featureTransitionPath = root.querySelector('#feature-shared-path');
@@ -568,16 +588,23 @@ function paintFeatureProgress(progress) {
   const p = featureProgress;
   // One eased progress drives the extraction, the fixed slot's neighboring
   // frames, and the opaque content sheet that stays attached to the image.
-  const imageProgress = p;
+  // On close, the selected image returns ahead of the carousel frames. The
+  // surrounding frames lag slightly behind, so their overlap grows gradually
+  // beneath the same live image instead of popping in at the final handoff.
+  const closing = featureState === 'LEAVING';
+  const imageProgress = closing ? Math.pow(p, 1.18) : p;
+  const frameProgress = closing ? Math.pow(p, .84) : p;
   const launch = imageProgress;
-  const heading = featureClamp((p - .3) / .5);
+  const scene = featureScenes[activeFeatureId] || featureScenes.fridge;
+  const heading = featureClamp((p - scene.reveal[0]) / (scene.reveal[1] - scene.reveal[0]));
   menuPage.style.setProperty('--feature-progress', p.toFixed(4));
+  menuWindow.style.setProperty('--selected-highlight-opacity', String(1 - featureClamp(p / .32)));
   menuWindow.style.transform = `translate3d(${-34 * p}%, -50%, 0) scale(${1 - .15 * p})`;
   menuWindow.style.opacity = String(1 - p);
   menuWindow.style.pointerEvents = p > .001 ? 'none' : '';
   preview.style.removeProperty('opacity');
   preview.style.removeProperty('transform');
-  film.setExtractionProgress(p);
+  film.setExtractionProgress(frameProgress);
   menuEyebrow.style.opacity = String(1 - p);
   menuTagline.style.opacity = String(1 - p);
   menuReturnCue.style.opacity = String(1 - p);
@@ -595,7 +622,7 @@ function paintFeatureProgress(progress) {
   featureDetail.style.setProperty('--feature-copy-opacity', heading.toFixed(4));
   featureDetail.style.setProperty('--feature-copy-y', `${(1 - heading) * 13}px`);
   featureDetail.style.setProperty('--feature-sheet-opacity', '1');
-  const heroHeight = featureViewport.height * .44;
+  const heroHeight = featureViewport.height * scene.imageHeight;
   const imageBottom = featureFrameGeometry
     ? featureFrameGeometry.clipBottom + (heroHeight - featureFrameGeometry.clipBottom) * imageProgress
     : heroHeight;
@@ -656,23 +683,37 @@ function animateFeatureDetail(target, onComplete) {
   };
   featureFrame = requestAnimationFrame(tick);
 }
-async function openFridgeDetail() {
-  if (featureOpening || selectedIndex !== 1 || featureState !== 'MENU') return;
+async function openFeatureDetail() {
+  if (featureOpening || !featureScenes[menuItems[selectedIndex]?.id] || featureState !== 'MENU') return;
   featureOpening = true;
   try {
-    if (selectedIndex !== 1 || featureState !== 'MENU') return;
+    if (!featureScenes[menuItems[selectedIndex]?.id] || featureState !== 'MENU') return;
     const sourceFrame = film.getSharedFrame();
     if (!sourceFrame?.source || !sourceFrame.element || !Number.isFinite(sourceFrame.width)) return;
     const frame = mapFilmFrameToTransition(sourceFrame);
-    const scale = Math.max(featureViewport.width * 1.2 / frame.width, featureViewport.height * .44 / frame.height);
+    activeFeatureId = menuItems[selectedIndex].id;
+    const scene = featureScenes[activeFeatureId];
+    if (!scene) return;
+    featureDetail.dataset.feature = activeFeatureId;
+    featurePanels.forEach((panel) => panel.classList.toggle('is-current', panel.dataset.panel === scene.panel));
+    featureDetailLabel.textContent = scene.title;
+    if (activeFeatureId === 'recipe') {
+      resetRecipeGallery();
+      requestAnimationFrame(applyRecipeDeck);
+    }
+    const scenePanel = featurePanels.find((panel) => panel.dataset.panel === scene.panel);
+    scenePanel?.style.setProperty('--feature-panel-height', scene.panelHeight);
+    scenePanel?.style.setProperty('--feature-panel-min-height', `${scene.minPanelHeight}px`);
+    featureSheetTravel = Math.max(scenePanel?.offsetHeight || 0, featureViewport.height * scene.travel);
+    const scale = Math.max(featureViewport.width * 1.2 / frame.width, featureViewport.height * scene.imageHeight / frame.height);
     frame.target = {
       scale,
       x: featureViewport.width / 2 - (frame.x + frame.width / 2) * scale,
-      y: featureViewport.height * .22 - (frame.y + frame.height / 2) * scale,
+      y: featureViewport.height * scene.imageHeight / 2 - (frame.y + frame.height / 2) * scale,
     };
     const finalMatrix = new DOMMatrix().translate(frame.target.x, frame.target.y).scale(scale).multiply(frame.baseMatrix);
     const finalInverse = finalMatrix.inverse();
-    const endCorners = [[0, 0], [featureViewport.width, 0], [featureViewport.width, featureViewport.height * .44], [0, featureViewport.height * .44]]
+    const endCorners = [[0, 0], [featureViewport.width, 0], [featureViewport.width, featureViewport.height * scene.imageHeight], [0, featureViewport.height * scene.imageHeight]]
       .map(([x, y]) => new DOMPoint(x, y).matrixTransform(finalInverse));
     frame.targetClip = [endCorners[0].x, endCorners[0].y, endCorners[0].x, endCorners[0].y,
       endCorners[1].x, endCorners[1].y, endCorners[2].x, endCorners[2].y,
@@ -681,7 +722,6 @@ async function openFridgeDetail() {
     frame.clipBottom = Math.max(...clipNumbers.filter((_, index) => index % 2 === 1)
       .map((y) => new DOMPoint(0, y).matrixTransform(frame.baseMatrix).y));
     featureFrameGeometry = frame;
-    featureSheetTravel = Math.max(featureSheet.offsetHeight || 0, featureViewport.height * .56);
     featureSlotHidden = true;
     featureSharedOrigin = {
       parent: sourceFrame.parent,
@@ -715,7 +755,7 @@ function finishCloseFeatureDetail() {
   featureFrame = 0;
   featureProgress = 0;
   featureState = 'MENU';
-  removeUsedInventoryRows();
+  if (activeFeatureId === 'fridge') removeUsedInventoryRows();
   featureOpening = false;
   featureClosing = false;
   featureSlotHidden = false;
@@ -777,6 +817,7 @@ function finishCloseFeatureDetail() {
   menuWindow.style.removeProperty('transform');
   menuWindow.style.removeProperty('opacity');
   menuWindow.style.removeProperty('pointer-events');
+  menuWindow.style.removeProperty('--selected-highlight-opacity');
   preview.style.removeProperty('opacity');
   preview.style.removeProperty('transform');
   menuEyebrow.style.removeProperty('opacity');
@@ -798,7 +839,7 @@ function finishCloseFeatureDetail() {
   openAfterSelection = null;
   menuWindow.classList.remove('is-programmatic-scroll');
 }
-function closeFeatureDetail(event) {
+function closeFeatureDetail(event, onDone) {
   event?.preventDefault();
   event?.stopPropagation();
   if (featureState === 'LEAVING') return;
@@ -807,7 +848,10 @@ function closeFeatureDetail(event) {
   // Reuse the same shared-image timeline in reverse. The detail remains above
   // the SVG transition layer until its final frame, then the existing scene
   // cleanup restores the retained feature list.
-  animateFeatureDetail(0, finishCloseFeatureDetail);
+  animateFeatureDetail(0, () => {
+    finishCloseFeatureDetail();
+    onDone?.();
+  });
 }
 // Handle the feature back action at the app boundary in capture phase. This
 // keeps nested gesture/click handlers from consuming the only way back to the
@@ -880,6 +924,396 @@ root.querySelectorAll('.inventory-used').forEach((button) => {
     root.querySelector('#fridge-item-count').textContent = String(remaining).padStart(2, '0');
   });
 });
+
+// Recipe cards share their identity with the homepage carousel. Favorites are
+// stored by recipe id so the gallery and the corresponding homepage postcard
+// always show the same state without copying or replacing either image.
+const recipePanel = root.querySelector('.recipe-panel');
+let favoriteRecipeIds = new Set();
+try {
+  localStorage.removeItem('eat-easy:favorites:v1');
+} catch {}
+function syncFavoriteRecipe(recipeId, isFavorite, deletingFromHome = false) {
+  let homeIndex = plateSlides.findIndex((plate) => plate.id === recipeId);
+  if (isFavorite && homeIndex < 0) {
+    const recommendation = recipeIdeas.find((plate) => plate.id === recipeId);
+    if (recommendation) {
+      homeIndex = plateSlides.push(recommendation) - 1;
+      const holder = document.createElement('div');
+      holder.innerHTML = PlateSlide({ plate: recommendation, index: homeIndex });
+      const slide = holder.firstElementChild;
+      carouselStage.append(slide);
+      plateElements.push(slide);
+      bindHomePostcard(slide.querySelector('.postcard'), homeIndex);
+      const image = new Image(); image.src = recommendation.image;
+      const record = { ready: false, failed: false, promise: null };
+      record.promise = image.decode().then(() => { record.ready = true; return true; }).catch(() => { record.failed = true; return false; });
+      detailPhotos.push(record);
+      renderCarousel();
+    }
+  }
+  if (isFavorite) favoriteRecipeIds.add(recipeId);
+  else favoriteRecipeIds.delete(recipeId);
+  if (isFavorite && homeIndex >= 3) deletedPlates.delete(homeIndex);
+  root.querySelectorAll('.postcard[data-recipe-id]').forEach((postcard) => {
+    if (postcard.dataset.recipeId !== recipeId) return;
+    postcard.classList.toggle('is-favorite', isFavorite);
+    postcard.dataset.favorite = String(isFavorite);
+    const stamp = postcard.querySelector('.postcard-stamp');
+    if (stamp) stamp.innerHTML = isFavorite ? 'EAT EASY<br/>IN YOUR<br/>COLLECTION' : 'EAT EASY<br/>FRESH DAILY';
+  });
+  const galleryCard = [...recipePanel.querySelectorAll('.gallery-card')]
+    .find((card) => card.dataset.recipeId === recipeId);
+  const saveButton = galleryCard?.querySelector('.recipe-save');
+  saveButton?.setAttribute('aria-pressed', String(isFavorite));
+  if (saveButton) {
+    saveButton.textContent = isFavorite ? '★' : '☆';
+    saveButton.setAttribute('aria-label', isFavorite ? 'Remove from home favorites' : 'Save to home favorites');
+  }
+  const favoritesBar = root.querySelector('#home-favorites');
+  const favoriteList = root.querySelector('#home-favorite-list');
+  favoriteList?.replaceChildren(...[...favoriteRecipeIds].map((id) => {
+    const recipe = recipeIdeas.find((item) => item.id === id) || plateSlides.find((item) => item.id === id);
+    if (!recipe) return null;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'home-favorite-chip';
+    chip.dataset.recipeId = id;
+    chip.textContent = recipe.title;
+    chip.setAttribute('aria-label', `Remove ${recipe.title} from favorites`);
+    return chip;
+  }).filter(Boolean));
+  if (favoritesBar) favoritesBar.hidden = favoriteRecipeIds.size === 0;
+  if (!isFavorite && homeIndex >= 3 && !deletingFromHome) {
+    deletedPlates.add(homeIndex);
+    if (activePlate === homeIndex) activePlate = nextAvailablePlate(homeIndex, 1) ?? 0;
+    renderCarousel();
+  }
+}
+// Rehydrate the shared favorite IDs before the user can enter either surface.
+// Each added home slide receives the same canonical object from recipeIdeas.
+favoriteRecipeIds.forEach((recipeId) => syncFavoriteRecipe(recipeId, true));
+recipePanel.addEventListener('click', (event) => {
+  const button = event.target instanceof Element ? event.target.closest('button') : null;
+  const card = button?.closest('.gallery-card');
+  if (!button || !card) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (button.matches('.recipe-like')) {
+    const liked = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(liked));
+    button.textContent = liked ? '♥' : '♡';
+  } else if (button.matches('.recipe-save')) {
+    syncFavoriteRecipe(card.dataset.recipeId, !favoriteRecipeIds.has(card.dataset.recipeId));
+  } else if (button.matches('.recipe-discard')) {
+    if (card.classList.contains('is-removing')) return;
+    const cardIndex = activeRecipeCards().indexOf(card);
+    card.classList.add('is-removing');
+    window.setTimeout(() => {
+      if (!card.isConnected) return;
+      card.remove();
+      if (cardIndex >= 0 && cardIndex < galleryActiveIndex) galleryActiveIndex -= 1;
+      else if (cardIndex === galleryActiveIndex) galleryActiveIndex = Math.min(galleryActiveIndex, Math.max(0, activeRecipeCards().length - 1));
+      applyRecipeDeck();
+    }, 340);
+  }
+});
+
+const recipeGallery = root.querySelector('.recipe-gallery');
+const initialRecipeCards = [...recipeGallery.querySelectorAll('.gallery-card')].map((card) => card.cloneNode(true));
+let recipeReturnGesture = null;
+recipePanel.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch' || event.target.closest('button,.recipe-gallery')) return;
+  recipeReturnGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, atTop: recipePanel.scrollTop <= 2 };
+});
+recipePanel.addEventListener('pointerup', (event) => {
+  if (!recipeReturnGesture || event.pointerId !== recipeReturnGesture.id) return;
+  const gesture = recipeReturnGesture;
+  recipeReturnGesture = null;
+  const dy = event.clientY - gesture.y;
+  const dx = event.clientX - gesture.x;
+  if (gesture.atTop && dy > 72 && Math.abs(dx) < dy * .65) {
+    event.preventDefault();
+    closeFeatureDetail(null, () => goToPage('#home-page'));
+  }
+});
+recipePanel.addEventListener('pointercancel', () => { recipeReturnGesture = null; });
+let galleryActiveIndex = 0;
+let galleryDrag = null;
+let gallerySettling = false;
+let gallerySettleTimer = 0;
+let gallerySettleToken = 0;
+const extractedRecipeCardIds = new Set();
+let suppressGalleryClickUntil = 0;
+let wheelGalleryDelta = 0;
+let wheelGalleryTimer = 0;
+let wheelGalleryLocked = false;
+let recipeToastTimer = 0;
+function resetRecipeGallery() {
+  window.clearTimeout(gallerySettleTimer);
+  window.clearTimeout(recipeToastTimer);
+  window.clearTimeout(wheelGalleryTimer);
+  gallerySettleToken += 1;
+  gallerySettleTimer = 0;
+  recipeToastTimer = 0;
+  wheelGalleryTimer = 0;
+  wheelGalleryDelta = 0;
+  wheelGalleryLocked = false;
+  gallerySettling = false;
+  galleryDrag = null;
+  galleryActiveIndex = 0;
+  extractedRecipeCardIds.clear();
+  const toast = recipeGallery.querySelector('.recipe-edge-toast');
+  toast?.classList.remove('is-visible');
+  recipeGallery.querySelectorAll('.gallery-card').forEach((card) => card.remove());
+  initialRecipeCards.forEach((card) => recipeGallery.insertBefore(card.cloneNode(true), toast));
+  recipeGallery.querySelectorAll('.gallery-card').forEach((card) => {
+    const isFavorite = favoriteRecipeIds.has(card.dataset.recipeId);
+    const postcard = card.querySelector('.postcard');
+    postcard?.classList.toggle('is-favorite', isFavorite);
+    if (postcard) {
+      postcard.dataset.favorite = String(isFavorite);
+      const stamp = postcard.querySelector('.postcard-stamp');
+      if (stamp) stamp.innerHTML = isFavorite ? 'EAT EASY<br/>IN YOUR<br/>COLLECTION' : 'EAT EASY<br/>FRESH DAILY';
+    }
+    const saveButton = card.querySelector('.recipe-save');
+    saveButton?.setAttribute('aria-pressed', String(isFavorite));
+    if (saveButton) {
+      saveButton.textContent = isFavorite ? '★' : '☆';
+      saveButton.setAttribute('aria-label', isFavorite ? 'Remove from home favorites' : 'Save to home favorites');
+    }
+  });
+  applyRecipeDeck();
+}
+function showRecipeEndToast() {
+  const toast = recipeGallery.querySelector('.recipe-edge-toast');
+  if (!toast) return;
+  toast.classList.add('is-visible');
+  window.clearTimeout(recipeToastTimer);
+  recipeToastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 1200);
+}
+
+function activeRecipeCards() {
+  return [...recipeGallery.querySelectorAll('.gallery-card')]
+    .filter((card) => !card.classList.contains('is-removing'));
+}
+function setRecipeCardPosition(card, y, scale, opacity, zIndex) {
+  card.style.setProperty('--stack-y', `${y}px`);
+  card.style.setProperty('--stack-scale', String(scale));
+  card.style.setProperty('--stack-opacity', String(opacity));
+  card.style.zIndex = String(zIndex);
+}
+function applyRecipeDeck({ resetCardId = null } = {}) {
+  if (!recipeGallery) return;
+  const allCards = [...recipeGallery.querySelectorAll('.gallery-card')];
+  const cards = activeRecipeCards();
+  galleryActiveIndex = Math.max(0, Math.min(galleryActiveIndex, Math.max(0, cards.length - 1)));
+  const activeCard = cards[galleryActiveIndex];
+  const peek = Math.max(12, Math.min(18, recipeGallery.clientWidth * .045));
+  allCards.forEach((card) => {
+    const index = cards.indexOf(card);
+    const filtered = index < 0;
+    const relative = index - galleryActiveIndex;
+    const extracted = extractedRecipeCardIds.has(card.dataset.recipeId);
+    // Only the active recipe is rendered as a visible postcard. The permanent
+    // paper stack is supplied by the blank CSS decoration layers below it.
+    const visible = !filtered && !extracted && card === activeCard;
+    card.classList.toggle('is-hidden', !visible);
+    card.classList.toggle('is-centered', card === activeCard);
+    card.setAttribute('aria-current', String(card === activeCard));
+    if (!visible) return;
+    if (card === activeCard) setRecipeCardPosition(card, 0, 1.025, 1, 30);
+    else {
+      const depth = Math.abs(relative);
+      const y = Math.sign(relative) * (peek + (depth - 1) * 9);
+      setRecipeCardPosition(card, y, 1 - depth * .026, depth === 1 ? .58 : .34, 20 - depth);
+    }
+  });
+  if (resetCardId) {
+    const card = allCards.find((item) => item.dataset.recipeId === resetCardId);
+    if (card && !card.classList.contains('is-hidden') && card !== activeCard) {
+      const targetY = Number.parseFloat(card.style.getPropertyValue('--stack-y')) || 0;
+      const targetScale = card.style.getPropertyValue('--stack-scale') || '.97';
+      const targetOpacity = card.style.getPropertyValue('--stack-opacity') || '.58';
+      card.style.transition = 'none';
+      card.style.visibility = 'hidden';
+      setRecipeCardPosition(card, targetY, Number.parseFloat(targetScale), 0, 19);
+      requestAnimationFrame(() => {
+        card.style.removeProperty('transition');
+        card.style.visibility = 'visible';
+        card.style.setProperty('--stack-opacity', targetOpacity);
+      });
+    }
+  }
+}
+function settleRecipeTo(index, direction) {
+  const cards = activeRecipeCards();
+  const nextIndex = Math.max(0, Math.min(cards.length - 1, index));
+  const outgoing = cards[galleryActiveIndex];
+  const incoming = cards[nextIndex];
+  if (!outgoing || !incoming || outgoing === incoming || gallerySettling) {
+    if (outgoing && index > galleryActiveIndex && galleryActiveIndex === cards.length - 1) showRecipeEndToast();
+    applyRecipeDeck();
+    return;
+  }
+  gallerySettling = true;
+  const settleToken = ++gallerySettleToken;
+  const travel = Math.max(recipeGallery.clientHeight + 40, 240);
+  recipeGallery.classList.add('is-settling');
+  extractedRecipeCardIds.delete(incoming.dataset.recipeId);
+  incoming.classList.remove('is-hidden');
+  incoming.classList.add('is-centered');
+  incoming.style.zIndex = '32';
+  incoming.style.transition = 'none';
+  incoming.style.setProperty('--stack-y', '0px');
+  incoming.style.setProperty('--stack-scale', '1.025');
+  incoming.style.setProperty('--stack-opacity', '0');
+  incoming.style.visibility = 'hidden';
+  incoming.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    if (settleToken !== gallerySettleToken) return;
+    incoming.style.removeProperty('transition');
+    incoming.style.visibility = 'visible';
+    incoming.style.setProperty('--stack-opacity', '1');
+  });
+  if (direction < 0) {
+    // Reverse the extraction path for the previously extracted postcard:
+    // begin above the viewport and glide down to the same centered position.
+    incoming.style.transition = 'none';
+    incoming.style.setProperty('--stack-y', `${-travel}px`);
+    incoming.style.setProperty('--stack-opacity', '0');
+    incoming.style.visibility = 'visible';
+    incoming.getBoundingClientRect();
+    outgoing.style.setProperty('--stack-opacity', '0');
+    requestAnimationFrame(() => {
+      if (settleToken !== gallerySettleToken) return;
+      incoming.style.removeProperty('transition');
+      incoming.style.setProperty('--stack-y', '0px');
+      incoming.style.setProperty('--stack-opacity', '1');
+    });
+    window.clearTimeout(gallerySettleTimer);
+    gallerySettleTimer = window.setTimeout(() => {
+      if (settleToken !== gallerySettleToken) return;
+      galleryActiveIndex = nextIndex;
+      gallerySettling = false;
+      recipeGallery.classList.remove('is-settling');
+      outgoing.classList.remove('is-centered');
+      outgoing.classList.add('is-hidden');
+      outgoing.setAttribute('aria-current', 'false');
+      outgoing.style.visibility = 'hidden';
+      outgoing.style.setProperty('--stack-opacity', '0');
+      incoming.classList.add('is-centered');
+      incoming.setAttribute('aria-current', 'true');
+      if (nextIndex === cards.length - 1) showRecipeEndToast();
+    }, 660);
+    return;
+  }
+  outgoing.style.zIndex = '31';
+  outgoing.style.setProperty('--stack-y', `${-travel}px`);
+  outgoing.style.setProperty('--stack-scale', '.985');
+  outgoing.style.setProperty('--stack-opacity', '0');
+  window.clearTimeout(gallerySettleTimer);
+  gallerySettleTimer = window.setTimeout(() => {
+    if (settleToken !== gallerySettleToken) return;
+    galleryActiveIndex = nextIndex;
+    gallerySettling = false;
+    extractedRecipeCardIds.add(outgoing.dataset.recipeId);
+    recipeGallery.classList.remove('is-settling');
+    outgoing.classList.remove('is-centered');
+    outgoing.setAttribute('aria-current', 'false');
+    incoming.classList.add('is-centered');
+    incoming.setAttribute('aria-current', 'true');
+    if (nextIndex === cards.length - 1) showRecipeEndToast();
+    // Park only after the card has fully faded. Disable transition while
+    // resetting its offscreen coordinates so it cannot visibly fall back.
+    outgoing.style.transition = 'none';
+    outgoing.style.setProperty('--stack-y', `${Math.max(12, Math.min(18, recipeGallery.clientWidth * .045))}px`);
+    outgoing.style.setProperty('--stack-scale', '.974');
+    outgoing.style.visibility = 'hidden';
+    outgoing.style.setProperty('--stack-opacity', '0');
+    outgoing.classList.add('is-hidden');
+    requestAnimationFrame(() => outgoing.style.removeProperty('transition'));
+  }, 660);
+}
+function finishRecipeDrag(event) {
+  if (!galleryDrag || event.pointerId !== galleryDrag.id) return;
+  const gesture = galleryDrag;
+  galleryDrag = null;
+  recipeGallery.classList.remove('is-dragging');
+  const delta = event.clientY - gesture.startY;
+  const elapsed = performance.now() - gesture.startAt;
+  const moved = Math.abs(delta) > 4;
+  if (moved) suppressGalleryClickUntil = performance.now() + 320;
+  const distanceTrigger = Math.abs(delta) >= 27;
+  const flickTrigger = Math.abs(delta) >= 15 && elapsed <= 250;
+  if (!distanceTrigger && !flickTrigger) {
+    applyRecipeDeck();
+    return;
+  }
+  const direction = delta < 0 ? 1 : -1;
+  settleRecipeTo(galleryActiveIndex + direction, direction);
+}
+recipeGallery.addEventListener('pointerdown', (event) => {
+  if (gallerySettling || event.target.closest('button') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  const cards = activeRecipeCards();
+  galleryDrag = { id: event.pointerId, startY: event.clientY, startAt: performance.now(), cards, startIndex: galleryActiveIndex, moved: false };
+  recipeGallery.classList.add('is-dragging');
+  try { recipeGallery.setPointerCapture(event.pointerId); } catch {}
+});
+recipeGallery.addEventListener('pointermove', (event) => {
+  if (!galleryDrag || event.pointerId !== galleryDrag.id || gallerySettling) return;
+  const delta = event.clientY - galleryDrag.startY;
+  if (Math.abs(delta) < 1) return;
+  if (Math.abs(delta) > 4) galleryDrag.moved = true;
+  const direction = delta < 0 ? 1 : -1;
+  const cards = galleryDrag.cards;
+  const active = cards[galleryDrag.startIndex];
+  const incomingIndex = galleryDrag.startIndex + direction;
+  const incoming = cards[incomingIndex];
+  const peek = Math.max(12, Math.min(18, recipeGallery.clientWidth * .045));
+  const threshold = 27;
+  // Let the incoming card keep traveling after release so the gesture never
+  // snaps it back before it enters the center.
+  const progress = Math.min(.62, Math.abs(delta) / (threshold * 1.6));
+  if (!active) return;
+  active.style.zIndex = '31';
+  setRecipeCardPosition(active, delta, 1.025 - progress * .018, 1, 31);
+});
+recipeGallery.addEventListener('pointerup', finishRecipeDrag);
+recipeGallery.addEventListener('pointercancel', finishRecipeDrag);
+recipeGallery.addEventListener('lostpointercapture', finishRecipeDrag);
+recipeGallery.addEventListener('click', (event) => {
+  if (performance.now() < suppressGalleryClickUntil || event.target.closest('button')) return;
+  const card = event.target.closest('.gallery-card');
+  if (!card || card.classList.contains('is-removing') || card.classList.contains('is-hidden')) return;
+  const targetIndex = activeRecipeCards().indexOf(card);
+  if (targetIndex < 0 || targetIndex === galleryActiveIndex) return;
+  settleRecipeTo(targetIndex, targetIndex > galleryActiveIndex ? 1 : -1);
+});
+recipeGallery.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  if (gallerySettling) return;
+  if (wheelGalleryLocked) return;
+  wheelGalleryDelta += event.deltaY;
+  window.clearTimeout(wheelGalleryTimer);
+  if (Math.abs(wheelGalleryDelta) >= 24) {
+    const direction = wheelGalleryDelta > 0 ? 1 : -1;
+    wheelGalleryDelta = 0;
+    wheelGalleryLocked = true;
+    settleRecipeTo(galleryActiveIndex + direction, direction);
+    wheelGalleryTimer = window.setTimeout(() => { wheelGalleryLocked = false; wheelGalleryTimer = 0; wheelGalleryDelta = 0; }, 420);
+  } else {
+    wheelGalleryTimer = window.setTimeout(() => { wheelGalleryTimer = 0; wheelGalleryDelta = 0; }, 160);
+  }
+}, { passive: false });
+applyRecipeDeck();
+root.querySelector('.capture-button').addEventListener('click', (event) => {
+  const button = event.currentTarget;
+  const saved = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', String(saved));
+  button.textContent = saved ? 'SAVED TO TODAY’S LOG' : 'SAVE FOOD LOG';
+});
+
 // Three complete copies create a real wrap zone on either side of the visible
 // copy. Re-centering by exactly one set height preserves the viewport pixels.
 const originalButtons = [...menuTrack.querySelectorAll('.menu-item')];
@@ -964,7 +1398,7 @@ function finishClickScroll() {
   updateFromScroll();
   const openTarget = openAfterSelection;
   openAfterSelection = null;
-  if (openTarget !== null && openTarget === selectedIndex && openTarget === 1) openFridgeDetail();
+  if (openTarget !== null && openTarget === selectedIndex && featureScenes[menuItems[openTarget].id]) openFeatureDetail();
 }
 
 menuWindow.addEventListener('scroll', () => {
@@ -1045,16 +1479,16 @@ loopButtons.forEach((button) => {
     window.clearTimeout(selectionClickTimer);
     selectionClickTimer = 0;
 
-    if (isSelected && targetIndex === 1) {
+    if (isSelected && featureScenes[menuItems[targetIndex]?.id]) {
       pendingSelection = null;
       openAfterSelection = null;
-      openFridgeDetail();
+      openFeatureDetail();
       return;
     }
 
     if (pendingSelection?.targetIndex === targetIndex) {
       pendingSelection = null;
-      scrollToFeature(targetIndex, targetIndex === 1);
+      scrollToFeature(targetIndex, !!featureScenes[menuItems[targetIndex]?.id]);
       return;
     }
 

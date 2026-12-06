@@ -13,6 +13,7 @@ const paths = {
   right: '<path d="m9 18 6-6-6-6"/>',
   down: '<path d="m3 9 9 8 9-8"/>',
   up: '<path d="m3 15 9-8 9 8"/>',
+  trash: '<path d="M4 7h16M10 11v6m4-6v6M5.5 7l1 14h11l1-14M9 7V4h6v3"/>',
 };
 
 export function Icon({ name, className = '' }) {
@@ -57,15 +58,18 @@ export function PlateSlide({ plate, index }) {
     '<path d="M8 15 39 5l17 9v24H8Z"/><path d="M8 15h48M20 15v23m13-23v23m13-23v23"/>',
   ][i] || ''}</svg><span>${name}</span></div>`).join('');
   return `<article class="plate-slide" data-plate-index="${index}" style="--plate-left:50%;--plate-scale:.72;--plate-opacity:.82;--plate-z:2" aria-hidden="true">
-    <div class="postcard" data-expanded="false">
-      <span class="postcard-tape" aria-hidden="true"></span><span class="postcard-stamp" aria-hidden="true">EAT EASY<br/>FRESH DAILY</span>
-      <div class="postcard-photo">${ImageAsset({ src: plate.image, alt: plate.alt, className: 'plate-image', eager: true })}</div>
-      <div class="postcard-copy"><span class="recipe-index">RECIPE ${String(index + 1).padStart(2,'0')}　—</span><h2>${plate.title}</h2><p>${plate.subtitle || 'FRESH GREENS　/　SEASONAL　/　OLIVE OIL'}</p></div>
-      <div class="ingredient-drawer" aria-hidden="true"><h3>INGREDIENTS　—</h3><div class="ingredient-list">${ingredients}</div></div>
-      <button class="postcard-toggle" type="button" aria-label="Show ingredients" aria-expanded="false">点击便签展示</button>
-      <button class="postcard-delete" type="button" aria-label="Delete saved recipe" title="Delete">×</button>
-    </div>
+    ${RecipePostcard({ plate, index, ingredients })}
   </article>`;
+}
+
+function RecipePostcard({ plate, index, ingredients = '', gallery = false }) {
+  return `<div class="postcard" data-expanded="false" data-recipe-id="${plate.id}" ${gallery ? 'data-gallery-card="true"' : ''}>
+    <span class="postcard-tape" aria-hidden="true"></span><span class="postcard-stamp" aria-hidden="true">EAT EASY<br/>FRESH DAILY</span>
+    <div class="postcard-photo">${ImageAsset({ src: plate.image, alt: plate.alt, className: 'plate-image', eager: true })}</div>
+    <div class="postcard-copy"><span class="recipe-index">RECIPE ${String(index + 1).padStart(2,'0')}　—</span><h2>${plate.title}</h2><p>${plate.subtitle || 'FRESH GREENS　/　SEASONAL　/　OLIVE OIL'}</p></div>
+    <div class="ingredient-drawer" aria-hidden="true"><h3>INGREDIENTS　—</h3><div class="ingredient-list">${ingredients || (plate.ingredients || []).map((name) => `<span>${name}</span>`).join('')}</div></div>
+    ${gallery ? '' : '<button class="postcard-toggle" type="button" aria-label="Show ingredients" aria-expanded="false">点击便签展示</button><button class="postcard-delete" type="button" aria-label="Delete saved recipe" title="Delete">×</button>'}
+  </div>`;
 }
 
 function statusBar() {
@@ -92,7 +96,7 @@ export function HomeCarousel({ plates }) {
         <div class="home-caption"><span>GOOD FOOD,</span><span>A BETTER DAY</span></div>
         <div class="carousel-controls">
         <button class="carousel-arrow" id="carousel-prev" type="button" aria-label="Previous dish">${Icon({ name: 'left' })}</button>
-        <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>3</span>
+        <span class="carousel-count" aria-live="polite"><b id="carousel-current">1</b><i>/</i>${plates.length}</span>
         <button class="carousel-arrow" id="carousel-next" type="button" aria-label="Next dish">${Icon({ name: 'right' })}</button>
         </div>
         <button class="detail-entry" id="open-recipe" type="button" aria-label="Open recipe detail">${Icon({ name: 'down' })}${Icon({ name: 'down' })}</button>
@@ -127,7 +131,7 @@ export function RecipeDetail() {
   </section>`;
 }
 
-export function MenuPage({ menuItems, bottomNavigation }) {
+export function MenuPage({ menuItems, bottomNavigation, plates, recommendations, recipeCategories }) {
   return `<section class="page-section menu-page" id="menu-page" aria-label="Eat Easy function menu">
     <div class="phone-canvas">
     <header class="top-bar">
@@ -142,13 +146,13 @@ export function MenuPage({ menuItems, bottomNavigation }) {
     ${VisualPreview({ items: menuItems })}
     <div class="tagline"><span></span><p>Eat well,<br />Live better.</p></div>
     <div class="scroll-cue scroll-cue-down" id="scroll-home" role="link" tabindex="0" aria-label="Back to home">${Icon({ name: 'down' })}${Icon({ name: 'down' })}</div>
-    <section class="feature-detail fridge-detail" id="fridge-detail" aria-label="Fridge inventory" aria-hidden="true">
+    <section class="feature-detail fridge-detail" id="fridge-detail" data-feature="fridge" aria-label="Feature detail" aria-hidden="true">
       <header class="feature-detail-header">
         <button class="feature-back" id="fridge-feature-back" type="button" aria-label="Back to features">${Icon({ name: 'left' })}</button>
-        <span>02　/　FRIDGE INVENTORY</span>
+        <span id="feature-detail-label">02　/　FRIDGE INVENTORY</span>
         <span class="feature-header-mark">EAT<br />EASY</span>
       </header>
-      <section class="fridge-inventory-sheet" aria-label="Ingredients in your fridge">
+      <section class="fridge-inventory-sheet" data-panel="fridge" aria-label="Ingredients in your fridge">
         <div class="inventory-heading"><div><p>YOUR INVENTORY</p><h2>My Fridge</h2></div><span class="inventory-count"><b id="fridge-item-count">05</b><small>ITEMS</small></span></div>
         <div class="inventory-rule"></div>
         <div class="inventory-section-label"><span>USE FIRST</span><span>FRESHNESS</span></div>
@@ -161,6 +165,25 @@ export function MenuPage({ menuItems, bottomNavigation }) {
         </div>
         <p class="inventory-footnote">Keep good food in view. Use what’s ripe first.</p>
       </section>
+      <section class="feature-panel calorie-panel" data-panel="calorie" aria-label="Calorie recognition">
+        <div class="recognition-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span>FOOD DETECTED</span></div>
+        <div class="calorie-panel-content"><div class="nutrition-head"><div><p>ESTIMATED ENERGY</p><h2>428 <small>kcal</small></h2></div><span class="nutrition-grade">A−</span></div><div class="nutrition-rule"></div><div class="nutrition-bars"><span><i style="--amount:.62"></i><b>PROTEIN <em>18g</em></b></span><span><i style="--amount:.78"></i><b>CARBS <em>42g</em></b></span><span><i style="--amount:.48"></i><b>FAT <em>16g</em></b></span></div><button class="capture-button" type="button">SAVE FOOD LOG</button></div>
+      </section>
+      <section class="feature-panel recipe-panel" data-panel="recipe" aria-label="Recipe recommendations">
+        <div class="panel-heading"><div><p>FROM YOUR INGREDIENTS</p><h2>Made for today</h2></div><span>${String(recommendations.length).padStart(2, '0')} IDEAS</span></div>
+        <div class="recipe-gallery" aria-label="Swipe vertically to browse recipes">${recommendations.map((plate, index) => `<article class="gallery-card" data-recipe-id="${plate.id}" data-category="${plate.category || recipeCategories[0]}" style="--gallery-index:${index}">${RecipePostcard({ plate, index, gallery:true })}<div class="gallery-actions"><button type="button" class="recipe-like" aria-label="Like recipe" aria-pressed="false">♡</button><button type="button" class="recipe-discard" aria-label="Remove recommendation">${Icon({ name: 'trash' })}</button><button type="button" class="recipe-save" aria-label="Save to home favorites" aria-pressed="false">☆</button></div></article>`).join('')}<div class="recipe-edge-toast" role="status" aria-live="polite">You’re viewing the last recipe</div></div>
+      </section>
+      <section class="feature-panel profile-panel" data-panel="profile" aria-label="My food profile">
+        <div class="panel-heading"><div><p>YOUR DAILY RHYTHM</p><h2>Food journal</h2></div><span>MON · 24</span></div>
+        <div class="profile-summary"><div class="goal-ring"><div><b>68%</b><small>DAILY GOAL</small></div></div><div class="goal-copy"><p>1,360 <small>/ 2,000 kcal</small></p><span>640 kcal left for today</span></div></div>
+        <div class="profile-chart"><div class="chart-label"><span>THIS WEEK</span><span>AVG 1,740 kcal</span></div><div class="chart-bars"><i style="--bar:.58"></i><i style="--bar:.76"></i><i style="--bar:.45"></i><i style="--bar:.88"></i><i style="--bar:.67"></i><i style="--bar:.96"></i><i style="--bar:.68"></i></div><div class="chart-days"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div></div>
+        <div class="journal-row"><span>08:40　BREAKFAST</span><b>Greens & soft egg</b><small>428 kcal</small></div><div class="journal-row"><span>12:25　LUNCH</span><b>Garden vegetable bowl</b><small>612 kcal</small></div>
+      </section>
+      <section class="feature-panel settings-panel" data-panel="settings" aria-label="Settings">
+        <div class="panel-heading"><div><p>PREFERENCES</p><h2>Your table</h2></div></div>
+        <div class="settings-group"><span>DAILY CARE</span><label><span><b>Meal reminders</b><small>Gentle prompts for your routine</small></span><input type="checkbox" checked /></label><label><span><b>Freshness alerts</b><small>Use ingredients while they are best</small></span><input type="checkbox" checked /></label><label><span><b>Nutrition summary</b><small>Show daily energy estimates</small></span><input type="checkbox" /></label></div>
+        <div class="settings-group"><span>ABOUT</span><a href="#menu-page">Units <b>Metric　›</b></a><a href="#menu-page">App language <b>English　›</b></a></div>
+      </section>
     </section>
     <svg class="feature-shared-transition" id="feature-shared-transition" viewBox="0 0 393 852" preserveAspectRatio="none" aria-hidden="true">
       <defs><clipPath id="feature-shared-clip"><path id="feature-shared-path"></path></clipPath></defs>
@@ -170,7 +193,7 @@ export function MenuPage({ menuItems, bottomNavigation }) {
   </section>`;
 }
 
-export function App({ menuItems, bottomNavigation, plates }) {
+export function App({ menuItems, bottomNavigation, plates, recommendations, recipeCategories }) {
   return `
     <header class="persistent-header">
       ${statusBar()}
@@ -181,7 +204,7 @@ export function App({ menuItems, bottomNavigation, plates }) {
     </header>
     <div class="page-scroll" id="page-scroll" aria-live="off">
       ${HomeCarousel({ plates })}
-      ${MenuPage({ menuItems, bottomNavigation })}
+      ${MenuPage({ menuItems, bottomNavigation, plates, recommendations, recipeCategories })}
       ${RecipeDetail()}
     </div>`;
 }
