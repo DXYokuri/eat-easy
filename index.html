@@ -355,7 +355,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .recognition-frame i { position:absolute; width:18px; height:18px; border-color:#fffdf5; border-style:solid; }
 .recognition-frame i:nth-child(1){top:-1px;left:-1px;border-width:2px 0 0 2px}.recognition-frame i:nth-child(2){top:-1px;right:-1px;border-width:2px 2px 0 0}.recognition-frame i:nth-child(3){bottom:-1px;left:-1px;border-width:0 0 2px 2px}.recognition-frame i:nth-child(4){bottom:-1px;right:-1px;border-width:0 2px 2px 0}
 .recognition-frame span { position:absolute; left:0; top:-24px; padding:5px 7px; color:#fffdf5; background:rgba(72,75,45,.88); font:500 7px/1 var(--sans); letter-spacing:.16em; }
-.calorie-panel-content { height:100%; }
+.calorie-panel-content { position:relative; height:100%; }
 .nutrition-head,.panel-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; }
 .nutrition-head p,.panel-heading p { margin:0 0 8px; color:var(--moss); font:500 8px/1.2 var(--sans); letter-spacing:.2em; }
 .nutrition-head h2,.panel-heading h2 { margin:0; font:400 30px/1 var(--display); letter-spacing:-.04em; }
@@ -389,7 +389,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .gallery-actions button { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; border:0; color:#77745f; background:transparent; font:400 20px/1 var(--display); cursor:pointer; }
 .gallery-actions button:focus-visible { outline:1px solid var(--line); outline-offset:2px; }
 .gallery-actions .recipe-discard { color:#aaa99f; }
-.gallery-actions .recipe-discard .icon { display:block; width:16px; height:16px; stroke-width:1.35; }
+.gallery-actions .recipe-discard .icon { display:block; width:23px; height:23px; stroke-width:1.35; }
 .gallery-actions .recipe-save[aria-pressed="true"] { color:#bd9638; }.gallery-actions .recipe-like[aria-pressed="true"] { color:#a85649; }
 .gallery-actions .recipe-save[aria-pressed="true"] { animation:favorite-star-pop .38s cubic-bezier(.2,.78,.28,1.18); }
 @keyframes favorite-star-pop { 0%{transform:scale(1)} 45%{transform:scale(1.34)} 72%{transform:scale(.94)} 100%{transform:scale(1)} }
@@ -446,6 +446,96 @@ button { -webkit-tap-highlight-color: transparent; }
   .inventory-row { min-height:56px; }
 }
 
+/* The Shared Table: scoped editorial community layout. */
+.community-heading h2 { margin:10px 0 21px; font:400 clamp(28px,8vw,38px)/1 var(--display); letter-spacing:-.045em; white-space:nowrap; }
+.community-panel button { color:var(--olive); cursor:pointer; }
+.community-panel.is-current { cursor:grab; padding-bottom:90px; }
+.community-panel.is-dragging { cursor:grabbing; user-select:none; -webkit-user-select:none; }
+.community-publish { display:none; }
+.feature-detail[data-feature="community"]>.community-publish { position:absolute; z-index:7; bottom:max(20px,env(safe-area-inset-bottom)); left:50%; display:block; width:52px; height:52px; padding:0; border:1px solid var(--moss); border-radius:50%; background:var(--paper); box-shadow:0 5px 18px rgba(51,53,32,.13); opacity:var(--feature-sheet-opacity,0); transform:translate3d(-50%,var(--feature-sheet-y,18px),0); cursor:pointer; pointer-events:auto; }
+.community-publish::before,.community-publish::after { position:absolute; top:50%; left:50%; content:""; background:var(--olive); transform:translate(-50%,-50%); }
+.community-publish::before { width:17px; height:1.5px; }
+.community-publish::after { width:1.5px; height:17px; }
+.community-publish:focus-visible { outline:2px solid var(--olive); outline-offset:3px; }
+.community-tabs { display:flex; gap:25px; margin:28px 0 30px; border-bottom:1px solid var(--line); }
+.community-tabs button { background:none; border:0; padding:0 0 12px; font:500 10px var(--sans); opacity:.5; }
+.community-tabs button[aria-pressed=true] { opacity:1; border-bottom:1px solid var(--olive); }
+.community-post { margin:0 0 38px; padding-bottom:30px; border-bottom:1px solid var(--line); }
+.community-post header { display:flex; align-items:center; gap:10px; margin:0 0 14px; }
+.community-avatar { display:grid; place-items:center; width:29px; height:29px; border-radius:50%; background:var(--paper-deep); font:italic 19px var(--display); }
+.community-post header b { font:400 15px var(--display); }
+.community-post header small { display:block; margin-top:3px; font:500 6px var(--sans); letter-spacing:.14em; color:var(--moss); }
+.community-photo { display:block; width:100%; aspect-ratio:1.04; object-fit:cover; }
+.community-post>p { margin:17px 0 10px; font:400 12px/1.8 var(--sans); }
+.community-actions { display:flex; gap:20px; align-items:center; margin:12px 0 20px; }
+.community-actions button { background:none; border:0; padding:3px 0; font:22px var(--display); }
+.community-actions small { font:9px var(--sans); }
+.community-actions button:last-child { margin-left:auto; }
+.community-actions [aria-pressed=true] { color:#b38c38; }
+.community-actions [data-action=like][aria-pressed=true] { color:#a96552; }
+.community-recipe { display:flex; width:100%; text-align:left; gap:13px; padding:11px; border:1px solid var(--line); background:#faf7ef; }
+.community-recipe img { width:73px; height:77px; object-fit:cover; }
+.community-recipe span { display:flex; flex-direction:column; justify-content:center; gap:8px; }
+.community-recipe small { font:6px var(--sans); letter-spacing:.13em; }
+.community-recipe b { font:400 17px/1.1 var(--display); }
+.community-recipe em { font:9px var(--sans); color:var(--moss); }
+.community-comments { margin-top:16px; font:11px/1.7 var(--sans); }
+.community-comments form { display:flex; gap:8px; }
+.community-comments input { width:100%; min-width:0; }
+.community-comments input,.community-comments button { padding:9px; border:1px solid var(--line); background:transparent; color:var(--olive); }
+.community-empty { font:20px/1.6 var(--display); padding:35px 0; }
+.community-composer { width:min(90vw,390px); max-height:85vh; padding:28px; border:1px solid var(--line); background:var(--paper); color:var(--olive); }
+.community-composer::backdrop { background:rgba(40,42,28,.35); }
+.community-composer h2 { font:32px var(--display); }
+.community-composer p,.community-composer small { font:9px/1.6 var(--sans); }
+.community-composer label { display:block; margin:20px 0; font:12px var(--sans); }
+.community-composer input,.community-composer textarea,.community-composer select { box-sizing:border-box; width:100%; margin-top:9px; padding:10px; border:1px solid var(--line); background:transparent; color:var(--olive); }
+.community-composer textarea { min-height:90px; resize:vertical; }
+.community-composer button[type=submit] { width:100%; padding:13px; border:0; background:var(--olive); color:var(--paper); }
+.community-cancel { float:right; border:0; background:none; font-size:23px; }
+.community-composer small { display:block; margin-top:12px; }
+.community-recipe-field { margin:20px 0; font:12px var(--sans); }
+.community-recipe-field>span { display:block; margin-bottom:9px; }
+.community-recipe-field>input[type=hidden] { display:none; }
+.community-recipe-row { display:flex; align-items:flex-start; gap:9px; }
+.community-recipe-picker { flex:1 1 auto; min-width:0; }
+.community-recipe-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:43px; padding:10px 12px; border:1px solid var(--line); background:transparent; color:var(--olive); text-align:left; font:12px var(--sans); transition:background-color .22s ease,color .22s ease,border-color .22s ease,opacity .22s ease; }
+.community-recipe-trigger span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.community-recipe-trigger span:last-child { flex:none; font-size:17px; line-height:1; }
+.community-recipe-trigger:disabled { cursor:not-allowed; color:var(--muted); background:var(--paper-deep); opacity:.7; }
+.community-recipe-side { flex:0 0 76px; min-width:0; }
+.community-recipe-unused { display:flex; width:100%; align-items:center; justify-content:center; gap:3px; min-height:43px; padding:0 5px; border:1px solid var(--line); background:transparent; color:var(--olive); font:10px var(--sans); white-space:nowrap; transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease; }
+.community-recipe-unused[aria-pressed=true] { border-color:var(--olive); background:var(--olive); color:var(--paper); box-shadow:0 3px 10px rgba(51,53,32,.12); }
+.community-unused-check { display:inline-block; font-size:12px; opacity:0; transform:scale(.6); transition:opacity .2s ease,transform .2s ease; }
+.community-recipe-unused[aria-pressed=true] .community-unused-check { opacity:1; transform:scale(1); }
+.community-recipe-options { max-height:206px; margin-top:5px; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--line); background:var(--paper); scrollbar-width:none; }
+.community-recipe-options::-webkit-scrollbar { display:none; }
+.community-recipe-options[hidden] { display:none; }
+.community-recipe-scroll-rail { position:relative; width:30px; height:206px; margin:5px auto 0; border:1px solid var(--line); border-radius:999px; background:#fffdf8; box-shadow:inset 0 1px 3px rgba(51,53,32,.08); }
+.community-recipe-scroll-rail[hidden] { display:none; }
+.community-recipe-scroll-knob { position:absolute; top:4px; left:50%; width:20px; height:20px; border-radius:50%; background:#d7b85e; box-shadow:0 2px 5px rgba(74,62,35,.22); transform:translateX(-50%); cursor:grab; touch-action:none; }
+.community-recipe-scroll-knob.is-dragging { cursor:grabbing; }
+.community-recipe-scroll-knob:focus-visible { outline:2px solid var(--olive); outline-offset:2px; }
+.community-recipe-search-wrap { position:sticky; z-index:1; top:0; padding:8px; border-bottom:1px solid var(--line); background:var(--paper); }
+.community-composer .community-recipe-search { width:100%; margin:0; padding:8px; font:11px var(--sans); }
+.community-recipe-option { display:block; width:100%; padding:11px 12px; border:0; border-bottom:1px solid var(--line); background:transparent; color:var(--olive); text-align:left; font:12px var(--sans); }
+.community-recipe-option:hover,.community-recipe-option[aria-selected=true] { background:var(--paper-deep); }
+.community-recipe-no-results { padding:9px 12px; color:var(--moss); }
+.calorie-sleep { display:none; }
+.feature-detail[data-feature="calorie"]>.calorie-sleep { position:absolute; z-index:8; top:0; left:0; display:grid; place-items:center; width:100%; height:57%; padding:0; border:0; background:#080a08; color:#eeeae1; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .42s ease,visibility 0s linear .42s; cursor:pointer; }
+.feature-detail[data-feature="calorie"]>.calorie-sleep.is-asleep { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .42s ease,visibility 0s; }
+.calorie-sleep span { font:500 12px/1.5 var(--sans); letter-spacing:.13em; }
+.calorie-shutter { position:absolute; bottom:18px; left:50%; display:grid; place-items:center; width:66px; height:66px; padding:0; border:1px solid var(--olive); border-radius:50%; background:var(--paper); transform:translateX(-50%); cursor:pointer; }
+.calorie-shutter::after { content:""; width:50px; height:50px; border:1px solid var(--olive); border-radius:50%; background:#faf8f2; transition:transform .18s ease,background-color .18s ease; }
+.calorie-shutter:active::after,.calorie-shutter.is-capturing::after { background:var(--paper-deep); transform:scale(.88); }
+.calorie-shutter:focus-visible { outline:2px solid var(--olive); outline-offset:3px; }
+.community-recipe-confirm { width:min(78vw,300px); padding:24px 23px 20px; border:1px solid var(--line); border-radius:2px; background:var(--paper); color:var(--olive); box-shadow:0 15px 42px rgba(39,38,28,.17); text-align:center; }
+.community-recipe-confirm::backdrop { background:rgba(36,39,28,.32); }
+.community-recipe-confirm p { margin:0 0 22px; font:400 23px/1.2 var(--display); }
+.community-recipe-confirm div { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.community-recipe-confirm button { min-height:38px; border:1px solid var(--line); background:transparent; color:var(--olive); font:500 11px var(--sans); cursor:pointer; }
+.community-recipe-confirm .community-recipe-yes { border-color:var(--olive); background:var(--olive); color:var(--paper); }
+
     </style>
   </head>
   <body>
@@ -492,7 +582,7 @@ const menuItems = [
   },
   {
     id: 'recipe', number: '03', label: 'Recipe Ideas', short: '菜谱推荐', icon: 'recipe',
-    image: imageAssets.recipe, filmImage: imageAssets.recipe, alt: 'A carefully plated meal with fresh vegetables',
+    image: imageAssets.recipe, filmImage: './public/assets/food/film/recipe-ideas.png', alt: 'A carefully plated meal with fresh vegetables',
   },
   {
     id: 'community', number: '04', label: 'Community', short: '社区', icon: 'community',
@@ -685,12 +775,21 @@ function MenuPage({ menuItems, bottomNavigation, plates, recommendations, recipe
       </section>
       <section class="feature-panel calorie-panel" data-panel="calorie" aria-label="Calorie recognition">
         <div class="recognition-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span>FOOD DETECTED</span></div>
-        <div class="calorie-panel-content"><div class="nutrition-head"><div><p>ESTIMATED ENERGY</p><h2>428 <small>kcal</small></h2></div><span class="nutrition-grade">A−</span></div><div class="nutrition-rule"></div><div class="nutrition-bars"><span><i style="--amount:.62"></i><b>PROTEIN <em>18g</em></b></span><span><i style="--amount:.78"></i><b>CARBS <em>42g</em></b></span><span><i style="--amount:.48"></i><b>FAT <em>16g</em></b></span></div><button class="capture-button" type="button">SAVE FOOD LOG</button></div>
+        <div class="calorie-panel-content"><div class="nutrition-head"><div><p>ESTIMATED ENERGY</p><h2>428 <small>kcal</small></h2></div><span class="nutrition-grade">A−</span></div><div class="nutrition-rule"></div><div class="nutrition-bars"><span><i style="--amount:.62"></i><b>PROTEIN <em>18g</em></b></span><span><i style="--amount:.78"></i><b>CARBS <em>42g</em></b></span><span><i style="--amount:.48"></i><b>FAT <em>16g</em></b></span></div><button class="capture-button" type="button">SAVE FOOD LOG</button><button class="calorie-shutter" type="button" aria-label="Take photo"></button></div>
       </section>
+      <button type="button" class="calorie-sleep" aria-label="Tap to wake camera"><span>Tap to wake camera</span></button>
       <section class="feature-panel recipe-panel" data-panel="recipe" aria-label="Recipe recommendations">
         <div class="panel-heading"><div><p>FROM YOUR INGREDIENTS</p><h2>Made for today</h2></div><span>${String(recommendations.length).padStart(2, '0')} IDEAS</span></div>
         <div class="recipe-gallery" aria-label="Swipe vertically to browse recipes">${recommendations.map((plate, index) => `<article class="gallery-card" data-recipe-id="${plate.id}" data-category="${plate.category || recipeCategories[0]}" style="--gallery-index:${index}">${RecipePostcard({ plate, index, gallery:true })}<div class="gallery-actions"><button type="button" class="recipe-like" aria-label="Like recipe" aria-pressed="false">♡</button><button type="button" class="recipe-discard" aria-label="Remove recommendation">${Icon({ name: 'trash' })}</button><button type="button" class="recipe-save" aria-label="Save to home favorites" aria-pressed="false">☆</button></div></article>`).join('')}<div class="recipe-edge-toast" role="status" aria-live="polite">You’re viewing the last recipe</div></div>
       </section>
+      <section class="feature-panel community-panel" data-panel="community" aria-label="The Shared Table">
+        <div class="community-heading"><h2>The Shared Table</h2></div>
+        <nav class="community-tabs" aria-label="Community feed"><button type="button" data-feed="all" aria-pressed="true">For you</button><button type="button" data-feed="following" aria-pressed="false">Following</button><button type="button" data-feed="mine" aria-pressed="false">My table</button></nav>
+        <div class="community-feed"></div>
+        <dialog class="community-composer"><form><button type="button" class="community-cancel" aria-label="Close publishing">×</button><p>FROM YOUR KITCHEN</p><h2>Share your table.</h2><label>A photograph<input name="photo" type="file" accept="image/*" required></label><label>Your story<textarea name="story" maxlength="600" required placeholder="A small story behind this dish…"></textarea></label><div class="community-recipe-field"><span id="community-recipe-label">Made with an EAT EASY recipe?</span><div class="community-recipe-row"><div class="community-recipe-picker"><button type="button" class="community-recipe-trigger" aria-labelledby="community-recipe-label community-recipe-value" aria-haspopup="listbox" aria-expanded="false" aria-controls="community-recipe-options"><span id="community-recipe-value">Choose a recipe</span><span aria-hidden="true">⌄</span></button><div class="community-recipe-options" id="community-recipe-options" hidden><div class="community-recipe-search-wrap"><input class="community-recipe-search" type="search" aria-label="Search recipes" placeholder="Search recipes…" autocomplete="off"></div><div class="community-recipe-results" role="listbox" aria-label="EAT EASY recipes"></div></div></div><div class="community-recipe-side"><button type="button" class="community-recipe-unused" aria-pressed="false"><span class="community-unused-check" aria-hidden="true">✓</span>Not used</button><div class="community-recipe-scroll-rail" hidden><span class="community-recipe-scroll-knob" role="slider" tabindex="0" aria-label="Scroll recipes" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></div></div></div><input type="hidden" name="recipe" value=""></div><button type="submit">Publish</button><small>Demo posts are kept until you refresh.</small></form></dialog>
+        <dialog class="community-recipe-confirm" aria-labelledby="community-recipe-confirm-title"><p id="community-recipe-confirm-title">Go to this recipe?</p><div><button type="button" class="community-recipe-no">No</button><button type="button" class="community-recipe-yes">Confirm</button></div></dialog>
+      </section>
+      <button type="button" class="community-publish" aria-label="Share a dish"></button>
       <section class="feature-panel profile-panel" data-panel="profile" aria-label="My food profile">
         <div class="panel-heading"><div><p>YOUR DAILY RHYTHM</p><h2>Food journal</h2></div><span>MON · 24</span></div>
         <div class="profile-summary"><div class="goal-ring"><div><b>68%</b><small>DAILY GOAL</small></div></div><div class="goal-copy"><p>1,360 <small>/ 2,000 kcal</small></p><span>640 kcal left for today</span></div></div>
@@ -1002,6 +1101,9 @@ root.querySelector('#carousel-prev').addEventListener('click', () => moveCarouse
 root.querySelector('#carousel-next').addEventListener('click', () => moveCarousel(1));
 function goToPage(id) {
   if (detailState !== 'HOME' || activePage === 'detail') return;
+  // Feature sheets manage their own exit. A drag inside one must never launch
+  // the home/menu page transition while its shared image is still extracted.
+  if (activePage === 'menu' && featureState !== 'MENU') return;
   const enteringMenu = id === '#menu-page';
   const home = root.querySelector('#home-page');
   const menu = menuPage;
@@ -1189,8 +1291,8 @@ root.querySelector('.detail-scroll-hint').addEventListener('click', (event) => {
   detailPage.scrollBy({ top: detailPage.clientHeight * .55, behavior: 'smooth' });
 });
 
-function prepareRecipe() {
-  const plate = plateSlides[activePlate];
+function prepareRecipe(recipeOverride) {
+  const plate = recipeOverride || plateSlides[activePlate];
   detailPage.dataset.recipeId = plate.id;
   detailImage.src = plate.detailImage || plate.image;
   detailImage.alt = plate.alt;
@@ -1276,7 +1378,7 @@ detailMenu.addEventListener('click', () => closeRecipe(() => goToPage('#menu-pag
 let pageDrag;
 const dragThreshold = 6;
 pageScroll.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue,.recipe-gallery')) return;
+  if (event.button !== 0 || event.target.closest('button,a,.menu-window,.carousel-controls,.scroll-cue,.recipe-gallery,.feature-detail')) return;
   pageDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, startedAt: performance.now(), mode: null, captured: false, startProgress: detailProgress, carousel: !!event.target.closest('.carousel-stage'), blankHome: !event.target.closest('.plate-slide,.home-feature-entry,.home-footer,.home-nav,.greenplate-logo') };
 });
 pageScroll.addEventListener('pointermove', (event) => {
@@ -1348,7 +1450,7 @@ pageScroll.addEventListener('pointerup', (event) => {
     else if (delta < 0 && (flick || detailPage.scrollTop < 36)) detailPage.scrollTo({ top: 0, behavior: 'smooth' });
   }
   else if (drag.mode === 'horizontal' && Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
-  else if (activePage === 'menu' && event.clientY - drag.y > 55) goToPage('#home-page');
+  else if (activePage === 'menu' && featureState === 'MENU' && event.clientY - drag.y > 55) goToPage('#home-page');
 });
 const cancelPageDrag = (event) => {
   if (event && pageDrag && event.pointerId !== pageDrag.id) return;
@@ -1424,7 +1526,17 @@ let selectedIndex = 1;
 const featureDetail = root.querySelector('#fridge-detail');
 const featurePanels = [...featureDetail.querySelectorAll('.fridge-inventory-sheet, .feature-panel')];
 const featureDetailLabel = root.querySelector('#feature-detail-label');
+const calorieSleep = featureDetail.querySelector('.calorie-sleep');
+let calorieSleepTimer = 0;
+calorieSleep.addEventListener('click', () => calorieSleep.classList.remove('is-asleep'));
+const calorieShutter = featureDetail.querySelector('.calorie-shutter');
+calorieShutter.addEventListener('click', () => {
+  calorieSleep.classList.remove('is-asleep');
+  calorieShutter.classList.add('is-capturing');
+  window.setTimeout(() => calorieShutter.classList.remove('is-capturing'), 220);
+});
 const featureScenes = {
+  community: { title: '04　/　THE SHARED TABLE', panel: 'community', panelHeight: '62%', minPanelHeight: 420, imageHeight: .38, reveal: [.30,.80], travel: .56 },
   calorie: { title: '01　/　CALORIE RECOGNITION', panel: 'calorie', panelHeight: '43%', minPanelHeight: 300, imageHeight: .57, reveal: [.24,.66], travel: .42 },
   fridge: { title: '02　/　FRIDGE INVENTORY', panel: 'fridge', panelHeight: '56%', minPanelHeight: 420, imageHeight: .44, reveal: [.30,.80], travel: .56 },
   recipe: { title: '03　/　RECIPE IDEAS', panel: 'recipe', panelHeight: '68%', minPanelHeight: 480, imageHeight: .32, reveal: [.22,.68], travel: .64 },
@@ -1605,6 +1717,8 @@ async function openFeatureDetail() {
     if (!sourceFrame?.source || !sourceFrame.element || !Number.isFinite(sourceFrame.width)) return;
     const frame = mapFilmFrameToTransition(sourceFrame);
     activeFeatureId = menuItems[selectedIndex].id;
+    window.clearTimeout(calorieSleepTimer);
+    calorieSleep.classList.remove('is-asleep');
     const scene = featureScenes[activeFeatureId];
     if (!scene) return;
     featureDetail.dataset.feature = activeFeatureId;
@@ -1655,7 +1769,11 @@ async function openFeatureDetail() {
     film.setExtractionProgress(0);
     menuPage.classList.add('is-feature-active');
     paintFeatureProgress(0);
-    animateFeatureDetail(1);
+    animateFeatureDetail(1, () => {
+      if (activeFeatureId === 'calorie') calorieSleepTimer = window.setTimeout(() => {
+        if (featureState === 'DETAIL' && activeFeatureId === 'calorie') calorieSleep.classList.add('is-asleep');
+      }, 160);
+    });
   } finally {
     featureOpening = false;
   }
@@ -1756,6 +1874,8 @@ function closeFeatureDetail(event, onDone) {
   event?.preventDefault();
   event?.stopPropagation();
   if (featureState === 'LEAVING') return;
+  window.clearTimeout(calorieSleepTimer);
+  calorieSleep.classList.remove('is-asleep');
   featureOpening = false;
   featureClosing = true;
   // Reuse the same shared-image timeline in reverse. The detail remains above
@@ -2433,6 +2553,233 @@ function positionInitialSelection() {
 if (document.fonts?.ready) document.fonts.ready.then(positionInitialSelection);
 else window.addEventListener('load', positionInitialSelection, { once: true });
 window.addEventListener('resize', positionInitialSelection, { passive: true });
+
+// Community uses the existing shared feature transition and canonical recipes.
+const communityPanel = root.querySelector('.community-panel');
+const communityFeed = communityPanel.querySelector('.community-feed');
+const communityComposer = communityPanel.querySelector('dialog');
+const communityRecipeConfirm = communityPanel.querySelector('.community-recipe-confirm');
+let pendingCommunityRecipe = null;
+communityRecipeConfirm.querySelector('.community-recipe-no').addEventListener('click', () => communityRecipeConfirm.close());
+communityRecipeConfirm.addEventListener('close', () => { pendingCommunityRecipe = null; });
+communityRecipeConfirm.querySelector('.community-recipe-yes').addEventListener('click', () => {
+  const recipe = pendingCommunityRecipe;
+  communityRecipeConfirm.close();
+  if (!recipe || featureState !== 'DETAIL') return;
+  closeFeatureDetail(null, () => {
+    goToPage('#home-page');
+    const waitForHome = () => { if (pageScroll.dataset.transitioning === 'true') { requestAnimationFrame(waitForHome); return; } prepareRecipe(recipe); animateDetail(1); };
+    requestAnimationFrame(waitForHome);
+  });
+});
+const communityRecipes = new Map([...plateSlides, ...recipeIdeas].map(recipe => [recipe.id, recipe]));
+let communityFilter = 'all';
+const communityPosts = recipeIdeas.slice(0, 3).map((recipe, index) => ({ id: `table-${index}`, author: ['Mina', 'Oliver', 'June'][index], initials: ['M','O','J'][index], story: ['A quiet lunch, a handful of greens, and a little time for myself.', 'Made this with what was already in the fridge. The simplest meals often stay with us.', 'Sunday light at the table. Sharing something warm with the people I love.'][index], image: recipe.image, recipeId: recipe.id, following: index === 0, mine: false, likes: [24,18,32][index], liked: false, saved: false, comments: [] }));
+const communityEscape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function renderCommunity() {
+  const posts = communityPosts.filter(post => communityFilter === 'all' || (communityFilter === 'mine' ? post.mine : post.following));
+  communityFeed.innerHTML = posts.map(post => {
+    const recipe = communityRecipes.get(post.recipeId);
+    const saved = recipe ? favoriteRecipeIds.has(recipe.id) : post.saved;
+    return `<article class="community-post" data-post="${post.id}"><header><span class="community-avatar">${post.initials}</span><div><b>${post.author}</b><small>AT THE SHARED TABLE</small></div></header><img class="community-photo" src="${communityEscape(post.image)}" alt="Dish shared by ${post.author}" draggable="false"><p>${communityEscape(post.story)}</p><div class="community-actions"><button data-action="like" aria-label="Like post" aria-pressed="${post.liked}">${post.liked ? '♥' : '♡'} <small>${post.likes}</small></button><button data-action="comment" aria-label="Show comments">↗ <small>${post.comments.length} comments</small></button><button data-action="save" aria-label="${recipe ? 'Save recipe to home' : 'Save post'}" aria-pressed="${saved}">${saved ? '★' : '☆'}</button></div>${recipe ? `<button class="community-recipe" data-action="recipe"><img src="${recipe.image}" alt=""><span><small>MAKE THIS RECIPE</small><b>${recipe.title}</b><em>View the recipe →</em></span></button>` : ''}<section class="community-comments" hidden>${post.comments.map(comment => `<p>${communityEscape(comment)}</p>`).join('')}<form><input aria-label="Your comment" maxlength="240" required placeholder="Leave a little note…"><button type="submit">Send</button></form></section></article>`;
+  }).join('') || '<p class="community-empty">Your table is waiting.<br>Share the first story from your kitchen.</p>';
+}
+communityPanel.querySelectorAll('[data-feed]').forEach(button => button.addEventListener('click', () => {
+  communityFilter = button.dataset.feed;
+  communityPanel.querySelectorAll('[data-feed]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+  renderCommunity(); communityPanel.scrollTop = 0;
+}));
+const communityRecipeInput = communityComposer.querySelector('[name="recipe"]');
+const communityRecipeTrigger = communityComposer.querySelector('.community-recipe-trigger');
+const communityRecipeValue = communityComposer.querySelector('#community-recipe-value');
+const communityRecipeOptions = communityComposer.querySelector('.community-recipe-options');
+const communityRecipeSearch = communityComposer.querySelector('.community-recipe-search');
+const communityRecipeResults = communityComposer.querySelector('.community-recipe-results');
+const communityRecipeUnused = communityComposer.querySelector('.community-recipe-unused');
+const communityRecipeRail = communityComposer.querySelector('.community-recipe-scroll-rail');
+const communityRecipeKnob = communityComposer.querySelector('.community-recipe-scroll-knob');
+function syncCommunityRecipeRail() {
+  if (communityRecipeRail.hidden) return;
+  communityRecipeRail.style.height = `${communityRecipeOptions.clientHeight}px`;
+  const maximum = Math.max(0, communityRecipeOptions.scrollHeight - communityRecipeOptions.clientHeight);
+  const travel = Math.max(0, communityRecipeRail.clientHeight - communityRecipeKnob.offsetHeight - 8);
+  const progress = maximum ? communityRecipeOptions.scrollTop / maximum : 0;
+  communityRecipeKnob.style.top = `${4 + progress * travel}px`;
+  communityRecipeKnob.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+  communityRecipeKnob.setAttribute('aria-disabled', String(maximum === 0));
+}
+function renderCommunityRecipeOptions(query = '') {
+  const term = query.trim().toLocaleLowerCase();
+  communityRecipeResults.replaceChildren();
+  const matches = [...communityRecipes.values()].filter(recipe =>
+    recipe.title.toLocaleLowerCase().includes(term));
+  for (const recipe of matches) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'community-recipe-option';
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', String(communityRecipeInput.value === recipe.id));
+    option.textContent = recipe.title;
+    option.addEventListener('click', () => {
+      communityRecipeInput.value = recipe.id;
+      communityRecipeValue.textContent = recipe.title;
+      setCommunityRecipeOptionsOpen(false);
+      communityRecipeTrigger.focus();
+    });
+    communityRecipeResults.append(option);
+  }
+  if (!matches.length) {
+    const empty = document.createElement('p');
+    empty.className = 'community-recipe-no-results';
+    empty.textContent = 'No matching recipes';
+    communityRecipeResults.append(empty);
+  }
+  communityRecipeOptions.scrollTop = 0;
+  requestAnimationFrame(syncCommunityRecipeRail);
+}
+function setCommunityRecipeOptionsOpen(open) {
+  communityRecipeOptions.hidden = !open;
+  communityRecipeRail.hidden = !open;
+  communityRecipeTrigger.setAttribute('aria-expanded', String(open));
+  if (open) {
+    communityRecipeSearch.value = '';
+    renderCommunityRecipeOptions();
+    communityRecipeSearch.focus();
+  }
+}
+let communityRailDrag = null;
+communityRecipeOptions.addEventListener('scroll', syncCommunityRecipeRail, { passive:true });
+communityRecipeRail.addEventListener('click', event => event.stopPropagation());
+communityRecipeKnob.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || communityRecipeKnob.getAttribute('aria-disabled') === 'true') return;
+  event.preventDefault();
+  event.stopPropagation();
+  communityRailDrag = { id:event.pointerId, startY:event.clientY, scrollTop:communityRecipeOptions.scrollTop };
+  communityRecipeKnob.classList.add('is-dragging');
+  communityRecipeKnob.setPointerCapture(event.pointerId);
+});
+communityRecipeKnob.addEventListener('pointermove', event => {
+  if (!communityRailDrag || communityRailDrag.id !== event.pointerId) return;
+  const maximum = Math.max(0, communityRecipeOptions.scrollHeight - communityRecipeOptions.clientHeight);
+  const travel = Math.max(1, communityRecipeRail.clientHeight - communityRecipeKnob.offsetHeight - 8);
+  communityRecipeOptions.scrollTop = communityRailDrag.scrollTop + (event.clientY - communityRailDrag.startY) * maximum / travel;
+  event.preventDefault();
+});
+function finishCommunityRailDrag(event) {
+  if (!communityRailDrag || communityRailDrag.id !== event.pointerId) return;
+  communityRailDrag = null;
+  communityRecipeKnob.classList.remove('is-dragging');
+  if (communityRecipeKnob.hasPointerCapture(event.pointerId)) communityRecipeKnob.releasePointerCapture(event.pointerId);
+}
+communityRecipeKnob.addEventListener('pointerup', finishCommunityRailDrag);
+communityRecipeKnob.addEventListener('pointercancel', finishCommunityRailDrag);
+communityRecipeKnob.addEventListener('lostpointercapture', finishCommunityRailDrag);
+communityRecipeKnob.addEventListener('keydown', event => {
+  const keys = { ArrowDown:45, ArrowUp:-45, PageDown:150, PageUp:-150 };
+  if (event.key in keys) communityRecipeOptions.scrollTop += keys[event.key];
+  else if (event.key === 'Home') communityRecipeOptions.scrollTop = 0;
+  else if (event.key === 'End') communityRecipeOptions.scrollTop = communityRecipeOptions.scrollHeight;
+  else return;
+  event.preventDefault();
+});
+communityRecipeTrigger.addEventListener('click', () =>
+  setCommunityRecipeOptionsOpen(communityRecipeOptions.hidden));
+communityRecipeSearch.addEventListener('input', () => renderCommunityRecipeOptions(communityRecipeSearch.value));
+communityRecipeSearch.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+    setCommunityRecipeOptionsOpen(false);
+    communityRecipeTrigger.focus();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    communityRecipeResults.querySelector('.community-recipe-option')?.click();
+  }
+});
+communityRecipeUnused.addEventListener('click', () => {
+  const unused = communityRecipeUnused.getAttribute('aria-pressed') !== 'true';
+  communityRecipeUnused.setAttribute('aria-pressed', String(unused));
+  communityRecipeTrigger.disabled = unused;
+  if (unused) {
+    communityRecipeInput.value = '';
+    communityRecipeValue.textContent = 'Choose a recipe';
+    setCommunityRecipeOptionsOpen(false);
+  }
+});
+communityComposer.addEventListener('click', event => {
+  if (!communityRecipeOptions.hidden && !event.target.closest('.community-recipe-picker'))
+    setCommunityRecipeOptionsOpen(false);
+});
+communityComposer.addEventListener('close', () => setCommunityRecipeOptionsOpen(false));
+featureDetail.querySelector('.community-publish').addEventListener('click', () => communityComposer.showModal());
+communityPanel.querySelector('.community-cancel').addEventListener('click', () => communityComposer.close());
+communityComposer.querySelector('form').addEventListener('submit', event => {
+  event.preventDefault(); const form = event.currentTarget; const file = form.elements.photo.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  communityPosts.unshift({ id: `table-${Date.now()}`, author:'You', initials:'Y', story:form.elements.story.value.trim(), image:URL.createObjectURL(file), recipeId:form.elements.recipe.value, mine:true, following:false, likes:0, liked:false, saved:false, comments:[] });
+  communityComposer.close(); form.reset();
+  communityRecipeUnused.setAttribute('aria-pressed', 'false');
+  communityRecipeTrigger.disabled = false;
+  communityRecipeValue.textContent = 'Choose a recipe';
+  communityPanel.querySelector('[data-feed="mine"]').click();
+});
+communityFeed.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]'); if (!button) return;
+  const article = button.closest('[data-post]'); const post = communityPosts.find(item => item.id === article.dataset.post);
+  const recipe = communityRecipes.get(post.recipeId);
+  if (button.dataset.action === 'like') { post.liked = !post.liked; post.likes += post.liked ? 1 : -1; renderCommunity(); }
+  if (button.dataset.action === 'save') { if (recipe) syncFavoriteRecipe(recipe.id, !favoriteRecipeIds.has(recipe.id)); else post.saved = !post.saved; renderCommunity(); }
+  if (button.dataset.action === 'comment') { const section = article.querySelector('.community-comments'); section.hidden = !section.hidden; if (!section.hidden) section.querySelector('input').focus(); }
+  if (button.dataset.action === 'recipe' && recipe && featureState === 'DETAIL') {
+    pendingCommunityRecipe = recipe;
+    communityRecipeConfirm.showModal();
+  }
+});
+communityFeed.addEventListener('submit', event => {
+  event.preventDefault(); const article = event.target.closest('[data-post]'); const post = communityPosts.find(item => item.id === article.dataset.post); const input = event.target.querySelector('input');
+  if (input.value.trim()) { post.comments.push(input.value.trim()); renderCommunity(); const section = communityFeed.querySelector(`[data-post="${post.id}"] .community-comments`); section.hidden = false; }
+});
+// Let desktop visitors grab the community sheet to browse posts. Native touch
+// scrolling and wheel scrolling remain handled by the panel's overflow.
+let communityDrag = null;
+let communitySuppressClickUntil = 0;
+communityPanel.addEventListener('pointerdown', event => {
+  if (featureState !== 'DETAIL' || !communityPanel.classList.contains('is-current') ||
+      event.pointerType !== 'mouse' || event.button !== 0 ||
+      event.target.closest('button,a,input,textarea,select,label,dialog')) return;
+  communityDrag = { id: event.pointerId, y: event.clientY, scrollTop: communityPanel.scrollTop, moved: false };
+  event.preventDefault();
+});
+communityPanel.addEventListener('pointermove', event => {
+  if (!communityDrag || event.pointerId !== communityDrag.id) return;
+  const distance = event.clientY - communityDrag.y;
+  if (!communityDrag.moved && Math.abs(distance) < 4) return;
+  if (!communityDrag.moved) {
+    communityDrag.moved = true;
+    communityPanel.classList.add('is-dragging');
+    communityPanel.setPointerCapture(event.pointerId);
+  }
+  communityPanel.scrollTop = communityDrag.scrollTop - distance;
+  event.preventDefault();
+});
+function finishCommunityDrag(event) {
+  if (!communityDrag || event.pointerId !== communityDrag.id) return;
+  if (communityDrag.moved) communitySuppressClickUntil = performance.now() + 250;
+  communityDrag = null;
+  communityPanel.classList.remove('is-dragging');
+  if (communityPanel.hasPointerCapture(event.pointerId)) communityPanel.releasePointerCapture(event.pointerId);
+}
+communityPanel.addEventListener('pointerup', finishCommunityDrag);
+communityPanel.addEventListener('pointercancel', finishCommunityDrag);
+communityPanel.addEventListener('lostpointercapture', finishCommunityDrag);
+communityPanel.addEventListener('click', event => {
+  if (performance.now() < communitySuppressClickUntil) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
+// Synchronize stars whenever the shared feature opens; no private recipe favorites.
+new MutationObserver(() => { if (communityPanel.classList.contains('is-current')) renderCommunity(); }).observe(communityPanel, { attributes:true, attributeFilter:['class'] });
+renderCommunity();
 
 })();
     </script>

@@ -38,7 +38,7 @@ export const menuItems = [
   },
   {
     id: 'recipe', number: '03', label: 'Recipe Ideas', short: '菜谱推荐', icon: 'recipe',
-    image: imageAssets.recipe, filmImage: imageAssets.recipe, alt: 'A carefully plated meal with fresh vegetables',
+    image: imageAssets.recipe, filmImage: '/assets/food/film/recipe-ideas.png', alt: 'A carefully plated meal with fresh vegetables',
   },
   {
     id: 'community', number: '04', label: 'Community', short: '社区', icon: 'community',

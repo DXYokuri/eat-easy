@@ -346,7 +346,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .recognition-frame i { position:absolute; width:18px; height:18px; border-color:#fffdf5; border-style:solid; }
 .recognition-frame i:nth-child(1){top:-1px;left:-1px;border-width:2px 0 0 2px}.recognition-frame i:nth-child(2){top:-1px;right:-1px;border-width:2px 2px 0 0}.recognition-frame i:nth-child(3){bottom:-1px;left:-1px;border-width:0 0 2px 2px}.recognition-frame i:nth-child(4){bottom:-1px;right:-1px;border-width:0 2px 2px 0}
 .recognition-frame span { position:absolute; left:0; top:-24px; padding:5px 7px; color:#fffdf5; background:rgba(72,75,45,.88); font:500 7px/1 var(--sans); letter-spacing:.16em; }
-.calorie-panel-content { height:100%; }
+.calorie-panel-content { position:relative; height:100%; }
 .nutrition-head,.panel-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; }
 .nutrition-head p,.panel-heading p { margin:0 0 8px; color:var(--moss); font:500 8px/1.2 var(--sans); letter-spacing:.2em; }
 .nutrition-head h2,.panel-heading h2 { margin:0; font:400 30px/1 var(--display); letter-spacing:-.04em; }
@@ -380,7 +380,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .gallery-actions button { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; border:0; color:#77745f; background:transparent; font:400 20px/1 var(--display); cursor:pointer; }
 .gallery-actions button:focus-visible { outline:1px solid var(--line); outline-offset:2px; }
 .gallery-actions .recipe-discard { color:#aaa99f; }
-.gallery-actions .recipe-discard .icon { display:block; width:16px; height:16px; stroke-width:1.35; }
+.gallery-actions .recipe-discard .icon { display:block; width:23px; height:23px; stroke-width:1.35; }
 .gallery-actions .recipe-save[aria-pressed="true"] { color:#bd9638; }.gallery-actions .recipe-like[aria-pressed="true"] { color:#a85649; }
 .gallery-actions .recipe-save[aria-pressed="true"] { animation:favorite-star-pop .38s cubic-bezier(.2,.78,.28,1.18); }
 @keyframes favorite-star-pop { 0%{transform:scale(1)} 45%{transform:scale(1.34)} 72%{transform:scale(.94)} 100%{transform:scale(1)} }
@@ -436,3 +436,93 @@ button { -webkit-tap-highlight-color: transparent; }
   .feature-photo-title { top:17%; }
   .inventory-row { min-height:56px; }
 }
+
+/* The Shared Table: scoped editorial community layout. */
+.community-heading h2 { margin:10px 0 21px; font:400 clamp(28px,8vw,38px)/1 var(--display); letter-spacing:-.045em; white-space:nowrap; }
+.community-panel button { color:var(--olive); cursor:pointer; }
+.community-panel.is-current { cursor:grab; padding-bottom:90px; }
+.community-panel.is-dragging { cursor:grabbing; user-select:none; -webkit-user-select:none; }
+.community-publish { display:none; }
+.feature-detail[data-feature="community"]>.community-publish { position:absolute; z-index:7; bottom:max(20px,env(safe-area-inset-bottom)); left:50%; display:block; width:52px; height:52px; padding:0; border:1px solid var(--moss); border-radius:50%; background:var(--paper); box-shadow:0 5px 18px rgba(51,53,32,.13); opacity:var(--feature-sheet-opacity,0); transform:translate3d(-50%,var(--feature-sheet-y,18px),0); cursor:pointer; pointer-events:auto; }
+.community-publish::before,.community-publish::after { position:absolute; top:50%; left:50%; content:""; background:var(--olive); transform:translate(-50%,-50%); }
+.community-publish::before { width:17px; height:1.5px; }
+.community-publish::after { width:1.5px; height:17px; }
+.community-publish:focus-visible { outline:2px solid var(--olive); outline-offset:3px; }
+.community-tabs { display:flex; gap:25px; margin:28px 0 30px; border-bottom:1px solid var(--line); }
+.community-tabs button { background:none; border:0; padding:0 0 12px; font:500 10px var(--sans); opacity:.5; }
+.community-tabs button[aria-pressed=true] { opacity:1; border-bottom:1px solid var(--olive); }
+.community-post { margin:0 0 38px; padding-bottom:30px; border-bottom:1px solid var(--line); }
+.community-post header { display:flex; align-items:center; gap:10px; margin:0 0 14px; }
+.community-avatar { display:grid; place-items:center; width:29px; height:29px; border-radius:50%; background:var(--paper-deep); font:italic 19px var(--display); }
+.community-post header b { font:400 15px var(--display); }
+.community-post header small { display:block; margin-top:3px; font:500 6px var(--sans); letter-spacing:.14em; color:var(--moss); }
+.community-photo { display:block; width:100%; aspect-ratio:1.04; object-fit:cover; }
+.community-post>p { margin:17px 0 10px; font:400 12px/1.8 var(--sans); }
+.community-actions { display:flex; gap:20px; align-items:center; margin:12px 0 20px; }
+.community-actions button { background:none; border:0; padding:3px 0; font:22px var(--display); }
+.community-actions small { font:9px var(--sans); }
+.community-actions button:last-child { margin-left:auto; }
+.community-actions [aria-pressed=true] { color:#b38c38; }
+.community-actions [data-action=like][aria-pressed=true] { color:#a96552; }
+.community-recipe { display:flex; width:100%; text-align:left; gap:13px; padding:11px; border:1px solid var(--line); background:#faf7ef; }
+.community-recipe img { width:73px; height:77px; object-fit:cover; }
+.community-recipe span { display:flex; flex-direction:column; justify-content:center; gap:8px; }
+.community-recipe small { font:6px var(--sans); letter-spacing:.13em; }
+.community-recipe b { font:400 17px/1.1 var(--display); }
+.community-recipe em { font:9px var(--sans); color:var(--moss); }
+.community-comments { margin-top:16px; font:11px/1.7 var(--sans); }
+.community-comments form { display:flex; gap:8px; }
+.community-comments input { width:100%; min-width:0; }
+.community-comments input,.community-comments button { padding:9px; border:1px solid var(--line); background:transparent; color:var(--olive); }
+.community-empty { font:20px/1.6 var(--display); padding:35px 0; }
+.community-composer { width:min(90vw,390px); max-height:85vh; padding:28px; border:1px solid var(--line); background:var(--paper); color:var(--olive); }
+.community-composer::backdrop { background:rgba(40,42,28,.35); }
+.community-composer h2 { font:32px var(--display); }
+.community-composer p,.community-composer small { font:9px/1.6 var(--sans); }
+.community-composer label { display:block; margin:20px 0; font:12px var(--sans); }
+.community-composer input,.community-composer textarea,.community-composer select { box-sizing:border-box; width:100%; margin-top:9px; padding:10px; border:1px solid var(--line); background:transparent; color:var(--olive); }
+.community-composer textarea { min-height:90px; resize:vertical; }
+.community-composer button[type=submit] { width:100%; padding:13px; border:0; background:var(--olive); color:var(--paper); }
+.community-cancel { float:right; border:0; background:none; font-size:23px; }
+.community-composer small { display:block; margin-top:12px; }
+.community-recipe-field { margin:20px 0; font:12px var(--sans); }
+.community-recipe-field>span { display:block; margin-bottom:9px; }
+.community-recipe-field>input[type=hidden] { display:none; }
+.community-recipe-row { display:flex; align-items:flex-start; gap:9px; }
+.community-recipe-picker { flex:1 1 auto; min-width:0; }
+.community-recipe-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:43px; padding:10px 12px; border:1px solid var(--line); background:transparent; color:var(--olive); text-align:left; font:12px var(--sans); transition:background-color .22s ease,color .22s ease,border-color .22s ease,opacity .22s ease; }
+.community-recipe-trigger span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.community-recipe-trigger span:last-child { flex:none; font-size:17px; line-height:1; }
+.community-recipe-trigger:disabled { cursor:not-allowed; color:var(--muted); background:var(--paper-deep); opacity:.7; }
+.community-recipe-side { flex:0 0 76px; min-width:0; }
+.community-recipe-unused { display:flex; width:100%; align-items:center; justify-content:center; gap:3px; min-height:43px; padding:0 5px; border:1px solid var(--line); background:transparent; color:var(--olive); font:10px var(--sans); white-space:nowrap; transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease; }
+.community-recipe-unused[aria-pressed=true] { border-color:var(--olive); background:var(--olive); color:var(--paper); box-shadow:0 3px 10px rgba(51,53,32,.12); }
+.community-unused-check { display:inline-block; font-size:12px; opacity:0; transform:scale(.6); transition:opacity .2s ease,transform .2s ease; }
+.community-recipe-unused[aria-pressed=true] .community-unused-check { opacity:1; transform:scale(1); }
+.community-recipe-options { max-height:206px; margin-top:5px; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--line); background:var(--paper); scrollbar-width:none; }
+.community-recipe-options::-webkit-scrollbar { display:none; }
+.community-recipe-options[hidden] { display:none; }
+.community-recipe-scroll-rail { position:relative; width:30px; height:206px; margin:5px auto 0; border:1px solid var(--line); border-radius:999px; background:#fffdf8; box-shadow:inset 0 1px 3px rgba(51,53,32,.08); }
+.community-recipe-scroll-rail[hidden] { display:none; }
+.community-recipe-scroll-knob { position:absolute; top:4px; left:50%; width:20px; height:20px; border-radius:50%; background:#d7b85e; box-shadow:0 2px 5px rgba(74,62,35,.22); transform:translateX(-50%); cursor:grab; touch-action:none; }
+.community-recipe-scroll-knob.is-dragging { cursor:grabbing; }
+.community-recipe-scroll-knob:focus-visible { outline:2px solid var(--olive); outline-offset:2px; }
+.community-recipe-search-wrap { position:sticky; z-index:1; top:0; padding:8px; border-bottom:1px solid var(--line); background:var(--paper); }
+.community-composer .community-recipe-search { width:100%; margin:0; padding:8px; font:11px var(--sans); }
+.community-recipe-option { display:block; width:100%; padding:11px 12px; border:0; border-bottom:1px solid var(--line); background:transparent; color:var(--olive); text-align:left; font:12px var(--sans); }
+.community-recipe-option:hover,.community-recipe-option[aria-selected=true] { background:var(--paper-deep); }
+.community-recipe-no-results { padding:9px 12px; color:var(--moss); }
+.calorie-sleep { display:none; }
+.feature-detail[data-feature="calorie"]>.calorie-sleep { position:absolute; z-index:8; top:0; left:0; display:grid; place-items:center; width:100%; height:57%; padding:0; border:0; background:#080a08; color:#eeeae1; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .42s ease,visibility 0s linear .42s; cursor:pointer; }
+.feature-detail[data-feature="calorie"]>.calorie-sleep.is-asleep { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .42s ease,visibility 0s; }
+.calorie-sleep span { font:500 12px/1.5 var(--sans); letter-spacing:.13em; }
+.calorie-shutter { position:absolute; bottom:18px; left:50%; display:grid; place-items:center; width:66px; height:66px; padding:0; border:1px solid var(--olive); border-radius:50%; background:var(--paper); transform:translateX(-50%); cursor:pointer; }
+.calorie-shutter::after { content:""; width:50px; height:50px; border:1px solid var(--olive); border-radius:50%; background:#faf8f2; transition:transform .18s ease,background-color .18s ease; }
+.calorie-shutter:active::after,.calorie-shutter.is-capturing::after { background:var(--paper-deep); transform:scale(.88); }
+.calorie-shutter:focus-visible { outline:2px solid var(--olive); outline-offset:3px; }
+.community-recipe-confirm { width:min(78vw,300px); padding:24px 23px 20px; border:1px solid var(--line); border-radius:2px; background:var(--paper); color:var(--olive); box-shadow:0 15px 42px rgba(39,38,28,.17); text-align:center; }
+.community-recipe-confirm::backdrop { background:rgba(36,39,28,.32); }
+.community-recipe-confirm p { margin:0 0 22px; font:400 23px/1.2 var(--display); }
+.community-recipe-confirm div { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.community-recipe-confirm button { min-height:38px; border:1px solid var(--line); background:transparent; color:var(--olive); font:500 11px var(--sans); cursor:pointer; }
+.community-recipe-confirm .community-recipe-yes { border-color:var(--olive); background:var(--olive); color:var(--paper); }
