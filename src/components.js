@@ -204,6 +204,7 @@ export function MenuPage({ menuItems, bottomNavigation, plates, recommendations,
 
 export function App({ menuItems, bottomNavigation, plates, recommendations, recipeCategories }) {
   return `
+    <button class="desktop-phone-toggle" type="button" aria-pressed="false">Phone view</button>
     <header class="persistent-header">
       ${statusBar()}
       <div class="persistent-masthead">

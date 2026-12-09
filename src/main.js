@@ -9,6 +9,12 @@ root.addEventListener('dragstart', (event) => {
   if (event.target instanceof HTMLImageElement || event.target.closest?.('.page-scroll')) event.preventDefault();
 });
 const pageScroll = root.querySelector('#page-scroll');
+const phoneViewToggle = root.querySelector('.desktop-phone-toggle');
+phoneViewToggle?.addEventListener('click', () => {
+  const enabled = root.classList.toggle('is-phone-view');
+  phoneViewToggle.setAttribute('aria-pressed', String(enabled));
+  phoneViewToggle.textContent = enabled ? 'Exit phone view' : 'Phone view';
+});
 history.scrollRestoration = 'manual';
 
 const carouselStage = root.querySelector('.carousel-stage');
@@ -330,7 +336,7 @@ function animateDetail(target, onDone) {
   detailState = target ? 'ENTERING' : 'LEAVING';
   const from = detailProgress;
   const start = performance.now();
-  const duration = Math.max(220, 1050 * Math.abs(target - from));
+  const duration = Math.max(220, (target ? 1050 : 1350) * Math.abs(target - from));
   detailWatchdog = window.setTimeout(recoverDetail, duration + 650);
   const tick = (now) => {
     const t = clamp01((now - start) / duration);
@@ -437,7 +443,9 @@ pageScroll.addEventListener('pointerup', (event) => {
     if (delta > 0 && flick) detailPage.scrollTo({ top: detailPage.scrollHeight, behavior: 'smooth' });
     else if (delta < 0 && (flick || detailPage.scrollTop < 36)) detailPage.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  else if (drag.mode === 'horizontal' && Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
+  else if (drag.mode === 'horizontal') {
+    if (Math.abs(event.clientX - drag.x) > 42) moveCarousel(event.clientX < drag.x ? 1 : -1);
+  }
   else if (activePage === 'menu' && featureState === 'MENU' && event.clientY - drag.y > 55) goToPage('#home-page');
 });
 const cancelPageDrag = (event) => {
